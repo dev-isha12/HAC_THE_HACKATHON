@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "smoke": "node scripts/chromium-smoke.mjs"
+    "smoke": "node scripts/chromium-smoke.mjs",
+    "test": "node scripts/tests/api-regression.mjs && node scripts/chromium-smoke.mjs"
   },
   "dependencies": {
     "next": "16.4.6",

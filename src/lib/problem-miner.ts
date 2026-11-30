@@ -228,7 +228,7 @@ async function collectStackExchange(
   return dedupeEvidence(evidence);
 }
 
-function clusterEvidence(evidence: ProblemEvidence[]): ChainProblemCluster[] {
+export function clusterEvidence(evidence: ProblemEvidence[]): ChainProblemCluster[] {
   const grouped = new Map<string, ProblemEvidence[]>();
   for (const item of evidence) {
     const category = categorizeEvidence(item);

@@ -1,0 +1,60 @@
+import assert from "node:assert/strict";
+
+const baseUrl = process.env.JUDGESWARM_BASE_URL || "http://localhost:3000";
+
+async function getJson(path) {
+  const response = await fetch(`${baseUrl}${path}`);
+  const json = await response.json();
+  assert.equal(response.ok, true, `${path} failed: ${JSON.stringify(json)}`);
+  return json;
+}
+
+async function postJson(path, body) {
+  const response = await fetch(`${baseUrl}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const json = await response.json();
+  assert.equal(response.ok, true, `${path} failed: ${JSON.stringify(json)}`);
+  return json;
+}
+
+const radar = await postJson("/api/radar", {
+  smokeMode: true,
+  builderProfile: "API regression smoke",
+  hackathonContext: "No model calls",
+  focusChains: ["Solana"],
+  customSources: [],
+  maxSources: 8,
+});
+
+assert.equal(Array.isArray(radar.ideas), true);
+assert.equal(radar.ideas.length, 10);
+assert.equal(radar.environment.judgeMode, "local");
+
+const runs = await getJson("/api/runs");
+assert.equal(Array.isArray(runs.runs), true);
+
+const knowledge = await getJson("/api/knowledge/stats");
+assert.equal(Array.isArray(knowledge.stats), true);
+
+const hackathons = await getJson("/api/hackathons");
+assert.equal(Array.isArray(hackathons.hackathons), true);
+
+const problems = await getJson("/api/problems");
+assert.equal(Array.isArray(problems.problems), true);
+
+console.log(
+  JSON.stringify(
+    {
+      radarIdeas: radar.ideas.length,
+      runs: runs.runs.length,
+      knowledgeChains: knowledge.stats.length,
+      hackathons: hackathons.hackathons.length,
+      problems: problems.problems.length,
+    },
+    null,
+    2,
+  ),
+);

@@ -112,7 +112,7 @@ async function scoreWithJevApi(idea: IdeaCard): Promise<JevScore> {
   }
 }
 
-function fallbackJevScore(idea: IdeaCard): JevScore {
+export function fallbackJevScore(idea: IdeaCard): JevScore {
   const problemReal = labelScore(idea.evidenceStrength, { high: 86, medium: 58, low: 24 });
   const cryptoNecessity = labelScore(idea.cryptoNecessity, { strong: 88, weak: 45, fake: 4 });
   const novelty = labelScore(idea.novelty, { high: 86, medium: 56, low: 18 });
@@ -133,7 +133,7 @@ function fallbackJevScore(idea: IdeaCard): JevScore {
   };
 }
 
-function computeWinScore(score: JevScore): number {
+export function computeWinScore(score: JevScore): number {
   const raw =
     score.problemReal * 0.23 +
     score.cryptoNecessity * 0.21 +
