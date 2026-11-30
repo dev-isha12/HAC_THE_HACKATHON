@@ -1,36 +1,61 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# JudgeSwarm Radar
 
-## Getting Started
+A local-first Web3 hackathon idea intelligence MVP.
 
-First, run the development server:
+It fetches high-signal public sources, asks GPT to extract chain problems and generate 10 ideas, then uses JEV/TypeSafe for fast structured scoring and a brutal judge council.
+
+## Setup
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
+cp .env.example .env.local
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Edit `.env.local`:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+AZURE_OPENAI_API_KEY="..."
+AZURE_OPENAI_BASE_URL="https://neatlogs-projects.openai.azure.com/openai/v1"
+AZURE_OPENAI_MODEL="gpt-5.5"
+TYPESAFE_API_KEY="..."
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Then run:
 
-## Learn More
+```bash
+pnpm dev
+```
 
-To learn more about Next.js, take a look at the following resources:
+Open the local URL from the terminal.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## What Phase 1 includes
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- Curated source registry for ETHGlobal, Devpost, DoraHacks, Ethereum, Solana, Base, Monad, Chainlink, Circle, Wormhole, GitHub, and Ethereum Magicians.
+- Custom source input for hackathon URLs, blogs, docs, or winner posts.
+- GPT synthesis into chain problems and 10 project ideas.
+- JEV scoring for problem reality, crypto necessity, novelty, sponsor fit, judge risk, kill probability, and verdict.
+- Brutal idea cards with “why it can win” and “why it should not win.”
+- Local run memory in `.judgeswarm/`.
 
-## Deploy on Vercel
+## Honest limitations
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- This does not yet have web search MCPs. It reads the seeded URLs and custom URLs only.
+- Source fetching is basic HTML/text extraction, not a full crawler.
+- X/Twitter, Reddit, YouTube transcripts, and Colosseum Copilot are not wired yet.
+- If `AZURE_OPENAI_API_KEY` or `OPENAI_API_KEY` is missing, ideas are placeholders.
+- If `TYPESAFE_API_KEY` is missing, scoring uses local heuristics instead of JEV.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Phase 2 MCPs to add later
+
+When you are ready, add these through OpenCode:
+
+```bash
+opencode mcp add firecrawl --url https://mcp.firecrawl.dev/v2/mcp
+opencode mcp add context7 --url https://mcp.context7.com/mcp
+```
+
+Then run `/mcps` in OpenCode and sign in if required.
+
+## Core rule
+
+JudgeSwarm should not be agreeable. If an idea is generic, fake-crypto, crowded, or unsupported, it should say so.

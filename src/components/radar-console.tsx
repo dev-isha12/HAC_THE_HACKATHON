@@ -1,0 +1,412 @@
+"use client";
+
+import { FormEvent, ReactNode, useMemo, useState } from "react";
+import type { RadarResult, RankedIdea } from "@/lib/types";
+
+const DEFAULT_CHAINS = "Solana, Ethereum, Base, Monad";
+
+export function RadarConsole() {
+  const [builderProfile, setBuilderProfile] = useState(
+    "Solo builder. Strong at Next.js, AI agents, TypeScript, and fast Web3 demos. Do not estimate my build timeline; only judge idea quality.",
+  );
+  const [hackathonContext, setHackathonContext] = useState(
+    "Find active online Web3 hackathon opportunities. Prioritize ideas that are evidence-backed, sponsor-aligned, and not generic AI wrappers.",
+  );
+  const [focusChains, setFocusChains] = useState(DEFAULT_CHAINS);
+  const [customSources, setCustomSources] = useState("");
+  const [maxSources, setMaxSources] = useState(10);
+  const [result, setResult] = useState<RadarResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+
+  const recommended = useMemo(() => {
+    if (!result) return null;
+    return result.ideas.find((idea) => idea.id === result.recommendedIdeaId) ?? result.ideas[0] ?? null;
+  }, [result]);
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setIsLoading(true);
+    setError(null);
+    setResult(null);
+
+    try {
+      const response = await fetch("/api/radar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          builderProfile,
+          hackathonContext,
+          focusChains: splitLinesOrCommas(focusChains),
+          customSources: splitLinesOrCommas(customSources),
+          maxSources,
+        }),
+      });
+
+      const json = await response.json();
+      if (!response.ok) throw new Error(json.error ?? "Radar run failed");
+      setResult(json as RadarResult);
+    } catch (runError) {
+      setError(runError instanceof Error ? runError.message : "Unknown error");
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  return (
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 py-6 sm:px-6 lg:px-8">
+      <section className="grid gap-6 rounded-[2rem] border border-neutral-200 bg-white p-6 shadow-sm sm:p-8 lg:grid-cols-[1.1fr_0.9fr] dark:border-neutral-800 dark:bg-neutral-950">
+        <div className="space-y-5">
+          <div className="inline-flex rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1 text-xs font-medium text-neutral-700 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300">
+            Phase 1 · GPT + JEV · local memory
+          </div>
+          <div className="space-y-4">
+            <h1 className="max-w-4xl text-4xl font-semibold tracking-tight text-neutral-950 sm:text-6xl dark:text-neutral-50">
+              JudgeSwarm Radar
+            </h1>
+            <p className="max-w-2xl text-base leading-7 text-neutral-600 sm:text-lg dark:text-neutral-300">
+              A non-agreeable Web3 hackathon idea engine. It reads high-signal sources, extracts chain problems,
+              generates 10 ideas, and brutally judges which one deserves your attention.
+            </p>
+          </div>
+        </div>
+        <div className="grid content-end gap-3 rounded-3xl bg-neutral-950 p-5 text-neutral-50 dark:bg-neutral-900">
+          <StatusPill label="OpenAI" active={result?.environment.hasOpenAiKey} unknown={!result} />
+          <StatusPill label="JEV / TypeSafe" active={result?.environment.hasTypesafeKey} unknown={!result} />
+          <p className="text-sm leading-6 text-neutral-400">
+            Add keys in <code className="font-mono text-neutral-200">.env.local</code>. Without them, the app stays honest and shows placeholder/fallback warnings.
+          </p>
+        </div>
+      </section>
+
+      <section className="grid gap-6 lg:grid-cols-[420px_1fr]">
+        <form onSubmit={onSubmit} className="h-fit space-y-5 rounded-3xl border border-neutral-200 bg-white p-5 shadow-sm dark:border-neutral-800 dark:bg-neutral-950">
+          <div>
+            <h2 className="text-lg font-semibold text-neutral-950 dark:text-neutral-50">Run radar</h2>
+            <p className="mt-1 text-sm leading-6 text-neutral-600 dark:text-neutral-400">
+              Give it your context. The agent should judge ideas, not your speed.
+            </p>
+          </div>
+
+          <Field label="Builder profile" htmlFor="builder-profile" hint="Skills, constraints, and judging preferences.">
+            <textarea
+              id="builder-profile"
+              value={builderProfile}
+              onChange={(event) => setBuilderProfile(event.target.value)}
+              className="min-h-28 w-full resize-y rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm leading-6 text-neutral-950 outline-none transition focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-50 dark:focus-visible:ring-neutral-200"
+            />
+          </Field>
+
+          <Field label="Hackathon context" htmlFor="hackathon-context" hint="Paste a hackathon URL/name or leave broad.">
+            <textarea
+              id="hackathon-context"
+              value={hackathonContext}
+              onChange={(event) => setHackathonContext(event.target.value)}
+              className="min-h-28 w-full resize-y rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm leading-6 text-neutral-950 outline-none transition focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-50 dark:focus-visible:ring-neutral-200"
+            />
+          </Field>
+
+          <Field label="Focus chains" htmlFor="focus-chains" hint="Comma-separated.">
+            <input
+              id="focus-chains"
+              value={focusChains}
+              onChange={(event) => setFocusChains(event.target.value)}
+              className="h-11 w-full rounded-2xl border border-neutral-200 bg-white px-4 text-sm text-neutral-950 outline-none transition focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-50 dark:focus-visible:ring-neutral-200"
+              autoComplete="off"
+            />
+          </Field>
+
+          <Field label="Custom sources" htmlFor="custom-sources" hint="Optional URLs, one per line. Good for hackathon pages or blogs.">
+            <textarea
+              id="custom-sources"
+              value={customSources}
+              onChange={(event) => setCustomSources(event.target.value)}
+              placeholder="https://example.com/hackathon\nhttps://example.com/blog/post"
+              className="min-h-24 w-full resize-y rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm leading-6 text-neutral-950 outline-none transition placeholder:text-neutral-400 focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-50 dark:focus-visible:ring-neutral-200"
+            />
+          </Field>
+
+          <Field label="Max sources" htmlFor="max-sources" hint="Keep this small until you add search MCPs.">
+            <input
+              id="max-sources"
+              type="number"
+              min={6}
+              max={16}
+              value={maxSources}
+              onChange={(event) => setMaxSources(Number(event.target.value))}
+              className="h-11 w-full rounded-2xl border border-neutral-200 bg-white px-4 font-mono text-sm tabular-nums text-neutral-950 outline-none transition focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-50 dark:focus-visible:ring-neutral-200"
+            />
+          </Field>
+
+          <button
+            type="submit"
+            disabled={isLoading}
+            className="flex min-h-11 w-full items-center justify-center rounded-2xl bg-neutral-950 px-4 py-3 text-sm font-semibold text-white transition hover:bg-neutral-800 focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-neutral-50 dark:text-neutral-950 dark:hover:bg-neutral-200 dark:focus-visible:ring-neutral-200"
+          >
+            {isLoading ? "Running brutal council..." : "Generate 10 ideas"}
+          </button>
+        </form>
+
+        <div className="min-h-[620px] rounded-3xl border border-neutral-200 bg-white p-5 shadow-sm dark:border-neutral-800 dark:bg-neutral-950" aria-live="polite">
+          {isLoading ? <LoadingState /> : null}
+          {error ? <ErrorState message={error} /> : null}
+          {!isLoading && !error && !result ? <EmptyState /> : null}
+          {!isLoading && !error && result ? <Results result={result} recommended={recommended} /> : null}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function Field({
+  label,
+  htmlFor,
+  hint,
+  children,
+}: {
+  label: string;
+  htmlFor: string;
+  hint: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="space-y-2">
+      <label htmlFor={htmlFor} className="block text-sm font-medium text-neutral-900 dark:text-neutral-100">
+        {label}
+      </label>
+      {children}
+      <p className="text-xs leading-5 text-neutral-500 dark:text-neutral-500">{hint}</p>
+    </div>
+  );
+}
+
+function StatusPill({ label, active, unknown }: { label: string; active?: boolean; unknown: boolean }) {
+  const text = unknown ? "unknown until run" : active ? "configured" : "missing";
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
+      <span className="text-sm font-medium">{label}</span>
+      <span className="font-mono text-xs tabular-nums text-neutral-300">{text}</span>
+    </div>
+  );
+}
+
+function LoadingState() {
+  return (
+    <div className="space-y-4">
+      <div className="h-8 w-56 animate-pulse rounded-full bg-neutral-200 dark:bg-neutral-800" />
+      <div className="grid gap-3 md:grid-cols-3">
+        {Array.from({ length: 3 }).map((_, index) => (
+          <div key={index} className="h-28 animate-pulse rounded-3xl bg-neutral-100 dark:bg-neutral-900" />
+        ))}
+      </div>
+      <div className="space-y-3">
+        {Array.from({ length: 5 }).map((_, index) => (
+          <div key={index} className="h-24 animate-pulse rounded-3xl bg-neutral-100 dark:bg-neutral-900" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function EmptyState() {
+  return (
+    <div className="flex min-h-[560px] flex-col items-center justify-center rounded-3xl border border-dashed border-neutral-200 p-8 text-center dark:border-neutral-800">
+      <div className="mb-4 rounded-full bg-neutral-100 px-4 py-2 text-sm font-medium text-neutral-700 dark:bg-neutral-900 dark:text-neutral-300">
+        No run yet
+      </div>
+      <h2 className="text-2xl font-semibold text-neutral-950 dark:text-neutral-50">Start with a brutal idea pass.</h2>
+      <p className="mt-3 max-w-md text-sm leading-6 text-neutral-600 dark:text-neutral-400">
+        The first run will fetch public sources, extract problem signals, generate 10 ideas, and rank them with the judge council.
+      </p>
+    </div>
+  );
+}
+
+function ErrorState({ message }: { message: string }) {
+  return (
+    <div className="rounded-3xl border border-red-200 bg-red-50 p-5 text-red-950 dark:border-red-900/50 dark:bg-red-950/20 dark:text-red-100">
+      <h2 className="font-semibold">Radar failed</h2>
+      <p className="mt-2 text-sm leading-6">{message}</p>
+    </div>
+  );
+}
+
+function Results({ result, recommended }: { result: RadarResult; recommended: RankedIdea | null }) {
+  return (
+    <div className="space-y-6">
+      {result.warnings.length ? (
+        <div className="rounded-3xl border border-amber-200 bg-amber-50 p-4 text-amber-950 dark:border-amber-900/50 dark:bg-amber-950/20 dark:text-amber-100">
+          <h2 className="text-sm font-semibold">Warnings</h2>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-6">
+            {result.warnings.map((warning) => (
+              <li key={warning}>{warning}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      {recommended ? <RecommendedIdea idea={recommended} /> : null}
+
+      <section className="grid gap-3 md:grid-cols-3">
+        <Metric label="Sources read" value={String(result.sources.filter((source) => source.ok).length)} />
+        <Metric label="Problems found" value={String(result.problems.length)} />
+        <Metric label="Run ID" value={result.runId.replace("run-", "").slice(0, 16)} small />
+      </section>
+
+      <section className="rounded-3xl border border-neutral-200 p-4 dark:border-neutral-800">
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-neutral-500">Brutal summary</h2>
+        <p className="mt-3 text-sm leading-6 text-neutral-700 dark:text-neutral-300">{result.brutalSummary}</p>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold text-neutral-950 dark:text-neutral-50">Top 10 ideas</h2>
+        {result.ideas.map((idea, index) => (
+          <IdeaRow key={idea.id} idea={idea} rank={index + 1} />
+        ))}
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold text-neutral-950 dark:text-neutral-50">Problem signals</h2>
+        <div className="grid gap-3">
+          {result.problems.map((problem, index) => (
+            <div key={`${problem.chain}-${index}`} className="rounded-3xl border border-neutral-200 p-4 dark:border-neutral-800">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-full bg-neutral-100 px-3 py-1 text-xs font-medium text-neutral-700 dark:bg-neutral-900 dark:text-neutral-300">
+                  {problem.chain}
+                </span>
+                <span className="font-mono text-xs uppercase tabular-nums text-neutral-500">{problem.severity}</span>
+              </div>
+              <h3 className="mt-3 font-semibold text-neutral-950 dark:text-neutral-50">{problem.problem}</h3>
+              <p className="mt-2 text-sm leading-6 text-neutral-600 dark:text-neutral-400">{problem.evidence}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function RecommendedIdea({ idea }: { idea: RankedIdea }) {
+  return (
+    <section className="rounded-[1.75rem] bg-neutral-950 p-5 text-neutral-50 dark:bg-neutral-900">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p className="text-sm font-medium text-neutral-400">Recommended idea</p>
+          <h2 className="mt-2 text-2xl font-semibold tracking-tight">{idea.title}</h2>
+        </div>
+        <div className="rounded-2xl bg-white/10 px-4 py-3 text-right">
+          <p className="text-xs text-neutral-400">Win score</p>
+          <p className="font-mono text-3xl font-semibold tabular-nums">{formatScore(idea.score)}</p>
+        </div>
+      </div>
+      <p className="mt-4 text-sm leading-6 text-neutral-300">{idea.oneLiner}</p>
+      <div className="mt-5 grid gap-3 md:grid-cols-3">
+        <DarkMetric label="Yes" value={String(idea.judgeVotes.yes)} />
+        <DarkMetric label="Maybe" value={String(idea.judgeVotes.maybe)} />
+        <DarkMetric label="No" value={String(idea.judgeVotes.no)} />
+      </div>
+      <div className="mt-5 rounded-2xl border border-white/10 bg-white/5 p-4">
+        <h3 className="text-sm font-semibold">Why it should not win</h3>
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-neutral-300">
+          {idea.whyShouldNotWin.map((reason) => (
+            <li key={reason}>{reason}</li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+function IdeaRow({ idea, rank }: { idea: RankedIdea; rank: number }) {
+  return (
+    <details className="group rounded-3xl border border-neutral-200 p-4 open:bg-neutral-50 dark:border-neutral-800 dark:open:bg-neutral-900/40">
+      <summary className="flex cursor-pointer list-none items-start justify-between gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2 dark:focus-visible:ring-neutral-200">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-mono text-xs text-neutral-500 tabular-nums">#{rank}</span>
+            <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-medium text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
+              {idea.verdict}
+            </span>
+            <span className="font-mono text-xs text-neutral-500 tabular-nums">{formatScore(idea.score)}/100</span>
+          </div>
+          <h3 className="mt-2 font-semibold text-neutral-950 dark:text-neutral-50">{idea.title}</h3>
+          <p className="mt-1 text-sm leading-6 text-neutral-600 dark:text-neutral-400">{idea.oneLiner}</p>
+        </div>
+        <span className="rounded-full border border-neutral-200 px-3 py-1 text-xs text-neutral-500 group-open:bg-white dark:border-neutral-800 dark:group-open:bg-neutral-950">
+          details
+        </span>
+      </summary>
+      <div className="mt-5 grid gap-4 lg:grid-cols-2">
+        <IdeaList title="Why it can win" items={idea.whyCanWin} />
+        <IdeaList title="Why it should not win" items={idea.whyShouldNotWin} />
+        <div className="rounded-2xl border border-neutral-200 p-4 dark:border-neutral-800 lg:col-span-2">
+          <h4 className="text-sm font-semibold text-neutral-950 dark:text-neutral-50">Brutal judge objection</h4>
+          <p className="mt-2 text-sm leading-6 text-neutral-700 dark:text-neutral-300">{idea.brutalJudgeObjection}</p>
+          <h4 className="mt-4 text-sm font-semibold text-neutral-950 dark:text-neutral-50">Sharper version</h4>
+          <p className="mt-2 text-sm leading-6 text-neutral-700 dark:text-neutral-300">{idea.sharpenedVersion}</p>
+        </div>
+        <div className="grid gap-2 rounded-2xl border border-neutral-200 p-4 dark:border-neutral-800 lg:col-span-2 md:grid-cols-3">
+          <Badge label="Crypto" value={idea.cryptoNecessity} />
+          <Badge label="Sponsor" value={idea.sponsorFit} />
+          <Badge label="Novelty" value={idea.novelty} />
+          <Badge label="Crowded" value={idea.crowdedness} />
+          <Badge label="Evidence" value={idea.evidenceStrength} />
+          <Badge label="Risk" value={idea.judgeRisk} />
+        </div>
+      </div>
+    </details>
+  );
+}
+
+function IdeaList({ title, items }: { title: string; items: string[] }) {
+  return (
+    <div className="rounded-2xl border border-neutral-200 p-4 dark:border-neutral-800">
+      <h4 className="text-sm font-semibold text-neutral-950 dark:text-neutral-50">{title}</h4>
+      <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-neutral-600 dark:text-neutral-400">
+        {items.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function Metric({ label, value, small = false }: { label: string; value: string; small?: boolean }) {
+  return (
+    <div className="rounded-3xl border border-neutral-200 p-4 dark:border-neutral-800">
+      <p className="text-xs font-medium uppercase tracking-wide text-neutral-500">{label}</p>
+      <p className={`mt-2 font-mono font-semibold tabular-nums text-neutral-950 dark:text-neutral-50 ${small ? "text-sm" : "text-2xl"}`}>{value}</p>
+    </div>
+  );
+}
+
+function DarkMetric({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-2xl border border-white/10 bg-white/5 p-3">
+      <p className="text-xs text-neutral-400">{label}</p>
+      <p className="mt-1 font-mono text-2xl font-semibold tabular-nums">{value}</p>
+    </div>
+  );
+}
+
+function Badge({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-2xl bg-neutral-100 px-3 py-2 dark:bg-neutral-900">
+      <span className="text-xs text-neutral-500">{label}</span>
+      <span className="text-xs font-semibold text-neutral-800 dark:text-neutral-200">{value}</span>
+    </div>
+  );
+}
+
+function splitLinesOrCommas(value: string): string[] {
+  return value
+    .split(/[\n,]/)
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+function formatScore(value: number): string {
+  if (!Number.isFinite(value)) return "--";
+  const normalized = Math.round(Math.max(0, Math.min(100, value)));
+  return new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(normalized);
+}

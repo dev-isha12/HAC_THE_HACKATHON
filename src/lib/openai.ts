@@ -1,0 +1,264 @@
+import type { ChainProblem, FetchedSource, IdeaCard, RadarRequest } from "./types";
+
+type OpenAiSynthesis = {
+  problems: ChainProblem[];
+  ideas: IdeaCard[];
+  brutalSummary: string;
+};
+
+const DEFAULT_OPENAI_BASE_URL = "https://api.openai.com/v1";
+const DEFAULT_AZURE_OPENAI_BASE_URL = "https://neatlogs-projects.openai.azure.com/openai/v1";
+
+export function getOpenAiModel(): string {
+  return process.env.AZURE_OPENAI_MODEL?.trim() || process.env.OPENAI_MODEL?.trim() || "gpt-5.5";
+}
+
+export function getOpenAiBaseUrl(): string {
+  const baseUrl =
+    process.env.AZURE_OPENAI_BASE_URL?.trim() ||
+    process.env.OPENAI_BASE_URL?.trim() ||
+    (process.env.AZURE_OPENAI_API_KEY ? DEFAULT_AZURE_OPENAI_BASE_URL : DEFAULT_OPENAI_BASE_URL);
+
+  return baseUrl.replace(/\/$/, "");
+}
+
+function getOpenAiApiKey(): string | undefined {
+  return process.env.AZURE_OPENAI_API_KEY?.trim() || process.env.OPENAI_API_KEY?.trim();
+}
+
+export async function synthesizeWithOpenAI(
+  request: RadarRequest,
+  sources: FetchedSource[],
+): Promise<OpenAiSynthesis> {
+  const apiKey = getOpenAiApiKey();
+  if (!apiKey) return fallbackSynthesis(request, sources);
+
+  const sourcePack = sources
+    .map((source, index) => {
+      const status = source.ok ? "OK" : `FAILED: ${source.error ?? "unknown"}`;
+      return [
+        `SOURCE ${index + 1}: ${source.title}`,
+        `URL: ${source.url}`,
+        `TYPE: ${source.kind}`,
+        `CHAINS: ${source.chains.join(", ")}`,
+        `STATUS: ${status}`,
+        `TEXT: ${source.text.slice(0, 5_000) || "No readable text."}`,
+      ].join("\n");
+    })
+    .join("\n\n---\n\n");
+
+  const response = await fetch(`${getOpenAiBaseUrl()}/chat/completions`, {
+    method: "POST",
+    signal: AbortSignal.timeout(60_000),
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      model: getOpenAiModel(),
+      temperature: 0.45,
+      response_format: { type: "json_object" },
+      messages: [
+        {
+          role: "system",
+          content: [
+            "You are JudgeSwarm Radar, a non-agreeable Web3 hackathon intelligence analyst.",
+            "Your job is to find evidence-backed hackathon ideas and attack weak reasoning.",
+            "Do not be motivational. Do not flatter. Kill generic ideas.",
+            "Return only strict JSON matching the requested shape.",
+          ].join(" "),
+        },
+        {
+          role: "user",
+          content: buildSynthesisPrompt(request, sourcePack),
+        },
+      ],
+    }),
+  });
+
+  if (!response.ok) {
+    const error = await response.text();
+    throw new Error(`OpenAI request failed: ${response.status} ${error.slice(0, 300)}`);
+  }
+
+  const json = (await response.json()) as { choices?: Array<{ message?: { content?: string } }> };
+  const content = json.choices?.[0]?.message?.content;
+  if (!content) throw new Error("OpenAI returned no content");
+
+  const parsed = parseJsonObject(content);
+  return normalizeSynthesis(parsed, request, sources);
+}
+
+function buildSynthesisPrompt(request: RadarRequest, sourcePack: string): string {
+  return `
+Builder profile:
+${request.builderProfile || "Unknown builder. Assume strong solo builder who can move fast."}
+
+Hackathon context:
+${request.hackathonContext || "No specific hackathon supplied. Focus on active online Web3 hackathons and sponsor-friendly ideas."}
+
+Focus chains:
+${request.focusChains.join(", ") || "Any Web3 chain"}
+
+Research sources:
+${sourcePack}
+
+Task:
+1. Extract real chain/ecosystem problems from the sources.
+2. Generate exactly 10 serious hackathon ideas.
+3. Every idea must be evidence-backed and brutally attacked.
+4. Avoid generic AI wallet assistants, generic DeFi dashboards, NFT marketplaces, DAO voting clones, and ideas where crypto is ornamental.
+5. If evidence is weak, say weak. If sponsor fit is forced, say forced.
+
+Return JSON with this exact shape:
+{
+  "problems": [
+    {
+      "chain": "Solana | Ethereum | Base | etc",
+      "problem": "specific problem",
+      "evidence": "short evidence quote or paraphrase from source",
+      "sourceUrl": "https://...",
+      "opportunity": "hackathon opportunity",
+      "severity": "low | medium | high"
+    }
+  ],
+  "ideas": [
+    {
+      "id": "idea-1",
+      "title": "short title",
+      "oneLiner": "one sentence",
+      "targetChains": ["chain"],
+      "targetSponsors": ["sponsor or ecosystem"],
+      "sourceSignals": ["signal with source hint"],
+      "whyNow": "why this timing matters",
+      "whyCanWin": ["reason", "reason", "reason"],
+      "whyShouldNotWin": ["brutal reason", "brutal reason", "brutal reason"],
+      "brutalJudgeObjection": "the harshest judge objection",
+      "sharpenedVersion": "the sharper version of the idea",
+      "cryptoNecessity": "strong | weak | fake",
+      "sponsorFit": "real | weak | forced",
+      "novelty": "high | medium | low",
+      "crowdedness": "high | medium | low",
+      "evidenceStrength": "high | medium | low",
+      "judgeRisk": "high | medium | low"
+    }
+  ],
+  "brutalSummary": "short blunt summary of what is actually promising and what is likely cope"
+}`;
+}
+
+function parseJsonObject(content: string): unknown {
+  try {
+    return JSON.parse(content);
+  } catch {
+    const match = content.match(/\{[\s\S]*\}/);
+    if (!match) throw new Error("Model did not return JSON");
+    return JSON.parse(match[0]);
+  }
+}
+
+function normalizeSynthesis(raw: unknown, request: RadarRequest, sources: FetchedSource[]): OpenAiSynthesis {
+  if (!raw || typeof raw !== "object") return fallbackSynthesis(request, sources);
+  const record = raw as Record<string, unknown>;
+  const problems = Array.isArray(record.problems) ? record.problems.map(normalizeProblem).filter(Boolean) : [];
+  const ideas = Array.isArray(record.ideas) ? record.ideas.map(normalizeIdea).filter(Boolean).slice(0, 10) : [];
+
+  const fallback = fallbackSynthesis(request, sources);
+  return {
+    problems: problems.length ? (problems as ChainProblem[]) : fallback.problems,
+    ideas: ideas.length ? (ideas as IdeaCard[]) : fallback.ideas,
+    brutalSummary:
+      typeof record.brutalSummary === "string" && record.brutalSummary.trim()
+        ? record.brutalSummary.trim()
+        : fallback.brutalSummary,
+  };
+}
+
+function normalizeProblem(value: unknown): ChainProblem | null {
+  if (!value || typeof value !== "object") return null;
+  const record = value as Record<string, unknown>;
+  return {
+    chain: stringValue(record.chain, "Unknown"),
+    problem: stringValue(record.problem, "Unclear problem"),
+    evidence: stringValue(record.evidence, "Evidence not provided"),
+    sourceUrl: stringValue(record.sourceUrl, ""),
+    opportunity: stringValue(record.opportunity, "Needs sharper opportunity framing"),
+    severity: enumValue(record.severity, ["low", "medium", "high"], "medium"),
+  };
+}
+
+function normalizeIdea(value: unknown, index: number): IdeaCard | null {
+  if (!value || typeof value !== "object") return null;
+  const record = value as Record<string, unknown>;
+  return {
+    id: stringValue(record.id, `idea-${index + 1}`),
+    title: stringValue(record.title, `Idea ${index + 1}`),
+    oneLiner: stringValue(record.oneLiner, "No one-liner supplied"),
+    targetChains: stringArray(record.targetChains),
+    targetSponsors: stringArray(record.targetSponsors),
+    sourceSignals: stringArray(record.sourceSignals),
+    whyNow: stringValue(record.whyNow, "Timing not proven"),
+    whyCanWin: stringArray(record.whyCanWin),
+    whyShouldNotWin: stringArray(record.whyShouldNotWin),
+    brutalJudgeObjection: stringValue(record.brutalJudgeObjection, "This idea may be too generic."),
+    sharpenedVersion: stringValue(record.sharpenedVersion, "Narrow the idea to one painful workflow."),
+    cryptoNecessity: enumValue(record.cryptoNecessity, ["strong", "weak", "fake"], "weak"),
+    sponsorFit: enumValue(record.sponsorFit, ["real", "weak", "forced"], "weak"),
+    novelty: enumValue(record.novelty, ["high", "medium", "low"], "medium"),
+    crowdedness: enumValue(record.crowdedness, ["high", "medium", "low"], "medium"),
+    evidenceStrength: enumValue(record.evidenceStrength, ["high", "medium", "low"], "low"),
+    judgeRisk: enumValue(record.judgeRisk, ["high", "medium", "low"], "medium"),
+  };
+}
+
+function stringValue(value: unknown, fallback: string): string {
+  return typeof value === "string" && value.trim() ? value.trim() : fallback;
+}
+
+function stringArray(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((item): item is string => typeof item === "string" && item.trim().length > 0).map((item) => item.trim());
+}
+
+function enumValue<T extends string>(value: unknown, options: readonly T[], fallback: T): T {
+  return typeof value === "string" && options.includes(value as T) ? (value as T) : fallback;
+}
+
+function fallbackSynthesis(request: RadarRequest, sources: FetchedSource[]): OpenAiSynthesis {
+  const chain = request.focusChains[0] || "Web3";
+  const readableSources = sources.filter((source) => source.text).slice(0, 3);
+  const sourceSignals = readableSources.map((source) => `${source.title}: ${source.url}`);
+
+  return {
+    problems: [
+      {
+        chain,
+        problem: "The agent needs OpenAI synthesis to extract precise problems from sources.",
+        evidence: "OPENAI_API_KEY is missing or synthesis failed, so this is a placeholder problem.",
+        sourceUrl: readableSources[0]?.url ?? "",
+        opportunity: "Set OPENAI_API_KEY and rerun to get evidence-backed opportunities.",
+        severity: "medium",
+      },
+    ],
+    ideas: Array.from({ length: 10 }, (_, index) => ({
+      id: `idea-${index + 1}`,
+      title: `Evidence-backed idea slot ${index + 1}`,
+      oneLiner: "Set OPENAI_API_KEY to generate a real idea from the research corpus.",
+      targetChains: request.focusChains.length ? request.focusChains : [chain],
+      targetSponsors: [],
+      sourceSignals,
+      whyNow: "The research loop is wired, but model synthesis is not configured yet.",
+      whyCanWin: ["The pipeline can fetch sources and score once API keys are set."],
+      whyShouldNotWin: ["This is a placeholder, not a real idea.", "Do not submit this.", "No evidence-backed thesis yet."],
+      brutalJudgeObjection: "This is not an idea. It is a missing API key warning.",
+      sharpenedVersion: "Add OPENAI_API_KEY in .env.local and rerun.",
+      cryptoNecessity: "weak",
+      sponsorFit: "forced",
+      novelty: "low",
+      crowdedness: "high",
+      evidenceStrength: "low",
+      judgeRisk: "high",
+    })),
+    brutalSummary: "OpenAI synthesis is not configured, so the app cannot honestly claim it found winning ideas yet.",
+  };
+}
