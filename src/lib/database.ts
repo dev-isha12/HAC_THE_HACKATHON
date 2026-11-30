@@ -1,6 +1,6 @@
 import { Pool } from "pg";
 import { getRealEnv } from "./env";
-import type { KnowledgeItem, RadarMemoryContext, RadarResult, RecentRun } from "./types";
+import type { KnowledgeItem, KnowledgeStat, RadarMemoryContext, RadarResult, RecentRun } from "./types";
 
 let pool: Pool | null = null;
 let schemaReady = false;
@@ -388,7 +388,7 @@ export async function getRadarMemoryContext(focusChains: string[] = []): Promise
   }
 }
 
-export async function getKnowledgeStats(): Promise<Array<{ chain: string; count: number; avgImportance: number; latestAt: string | null }>> {
+export async function getKnowledgeStats(): Promise<KnowledgeStat[]> {
   const db = getPool();
   if (!db) return [];
 

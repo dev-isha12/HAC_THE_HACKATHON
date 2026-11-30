@@ -190,3 +190,10 @@ export type KnowledgeRefreshResult = {
   skipped: number;
   warnings: string[];
 };
+
+export type KnowledgeStat = {
+  chain: string;
+  count: number;
+  avgImportance: number;
+  latestAt: string | null;
+};

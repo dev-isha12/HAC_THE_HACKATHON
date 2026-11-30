@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, ReactNode, useEffect, useMemo, useState } from "react";
-import type { RadarResult, RankedIdea, RecentRun } from "@/lib/types";
+import type { KnowledgeStat, RadarResult, RankedIdea, RecentRun } from "@/lib/types";
 
 const DEFAULT_CHAINS = "Solana, Ethereum, Base, Monad";
 
@@ -17,6 +17,7 @@ export function RadarConsole() {
   const [maxSources, setMaxSources] = useState(18);
   const [result, setResult] = useState<RadarResult | null>(null);
   const [recentRuns, setRecentRuns] = useState<RecentRun[]>([]);
+  const [knowledgeStats, setKnowledgeStats] = useState<KnowledgeStat[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -27,6 +28,7 @@ export function RadarConsole() {
 
   useEffect(() => {
     void loadRecentRuns();
+    void loadKnowledgeStats();
   }, []);
 
   async function loadRecentRuns() {
@@ -36,6 +38,16 @@ export function RadarConsole() {
       if (response.ok) setRecentRuns((json.runs ?? []) as RecentRun[]);
     } catch {
       setRecentRuns([]);
+    }
+  }
+
+  async function loadKnowledgeStats() {
+    try {
+      const response = await fetch("/api/knowledge/stats");
+      const json = await response.json();
+      if (response.ok) setKnowledgeStats((json.stats ?? []) as KnowledgeStat[]);
+    } catch {
+      setKnowledgeStats([]);
     }
   }
 
@@ -63,6 +75,7 @@ export function RadarConsole() {
       if (!response.ok) throw new Error(json.error ?? "Radar run failed");
       setResult(json as RadarResult);
       await loadRecentRuns();
+      await loadKnowledgeStats();
     } catch (runError) {
       setError(runError instanceof Error ? runError.message : "Unknown error");
     } finally {
@@ -181,6 +194,7 @@ export function RadarConsole() {
       </section>
 
       <RecentRuns runs={recentRuns} />
+      <KnowledgeStats stats={knowledgeStats} />
     </div>
   );
 }
@@ -258,6 +272,42 @@ function MiniMetric({ label, value }: { label: string; value: string }) {
       <p className="font-mono text-sm font-semibold tabular-nums text-neutral-950 dark:text-neutral-50">{value}</p>
       <p className="mt-0.5 text-[10px] uppercase tracking-wide text-neutral-500">{label}</p>
     </div>
+  );
+}
+
+function KnowledgeStats({ stats }: { stats: KnowledgeStat[] }) {
+  if (!stats.length) return null;
+
+  return (
+    <section className="rounded-3xl border border-neutral-200 bg-white p-5 shadow-sm dark:border-neutral-800 dark:bg-neutral-950">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold text-neutral-950 dark:text-neutral-50">Chain knowledge base</h2>
+          <p className="mt-1 text-sm leading-6 text-neutral-600 dark:text-neutral-400">
+            Stored intelligence by chain. This is what future radar runs use as long-term context.
+          </p>
+        </div>
+        <span className="rounded-full bg-neutral-100 px-3 py-1 text-xs font-medium text-neutral-600 dark:bg-neutral-900 dark:text-neutral-300">
+          {stats.reduce((sum, stat) => sum + stat.count, 0)} items
+        </span>
+      </div>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {stats.map((stat) => (
+          <article key={stat.chain} className="rounded-2xl border border-neutral-200 p-4 dark:border-neutral-800">
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="font-semibold text-neutral-950 dark:text-neutral-50">{stat.chain}</h3>
+              <span className="rounded-full bg-neutral-100 px-2.5 py-1 font-mono text-xs tabular-nums text-neutral-600 dark:bg-neutral-900 dark:text-neutral-300">
+                {stat.count}
+              </span>
+            </div>
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <MiniMetric label="avg score" value={formatScore(stat.avgImportance)} />
+              <MiniMetric label="latest" value={stat.latestAt ? formatShortDate(stat.latestAt).split(",")[0] : "--"} />
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
   );
 }
 
