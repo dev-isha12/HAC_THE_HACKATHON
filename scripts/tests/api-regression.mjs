@@ -32,6 +32,8 @@ const radar = await postJson("/api/radar", {
 assert.equal(Array.isArray(radar.ideas), true);
 assert.equal(radar.ideas.length, 10);
 assert.equal(radar.environment.judgeMode, "local");
+assert.equal(radar.ideas[0].ideaType, "problem-derived");
+assert.match(radar.ideas[0].originProblem, /transaction failures/i);
 
 const runs = await getJson("/api/runs");
 assert.equal(Array.isArray(runs.runs), true);

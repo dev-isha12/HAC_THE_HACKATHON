@@ -574,10 +574,22 @@ function IdeaRow({ idea, rank }: { idea: RankedIdea; rank: number }) {
             <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-medium text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
               {idea.verdict}
             </span>
+            {idea.ideaType ? (
+              <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-medium text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
+                {idea.ideaType}
+              </span>
+            ) : null}
             <span className="font-mono text-xs text-neutral-500 tabular-nums">{formatScore(idea.score)}/100</span>
           </div>
           <h3 className="mt-2 font-semibold text-neutral-950 dark:text-neutral-50">{idea.title}</h3>
           <p className="mt-1 text-sm leading-6 text-neutral-600 dark:text-neutral-400">{idea.oneLiner}</p>
+          {idea.originProblem || idea.originHackathon ? (
+            <p className="mt-2 line-clamp-2 text-xs leading-5 text-neutral-500 dark:text-neutral-500">
+              {idea.originProblem ? `Problem: ${idea.originProblem}` : ""}
+              {idea.originProblem && idea.originHackathon ? " · " : ""}
+              {idea.originHackathon ? `Hackathon: ${idea.originHackathon}` : ""}
+            </p>
+          ) : null}
         </div>
         <span className="rounded-full border border-neutral-200 px-3 py-1 text-xs text-neutral-500 group-open:bg-white dark:border-neutral-800 dark:group-open:bg-neutral-950">
           details

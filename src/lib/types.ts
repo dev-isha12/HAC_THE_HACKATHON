@@ -39,6 +39,9 @@ export type IdeaCard = {
   id: string;
   title: string;
   oneLiner: string;
+  ideaType?: "problem-derived" | "wildcard";
+  originProblem?: string;
+  originHackathon?: string;
   targetChains: string[];
   targetSponsors: string[];
   sourceSignals: string[];

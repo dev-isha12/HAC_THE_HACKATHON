@@ -1,5 +1,6 @@
 import type { ChainProblem, FetchedSource, IdeaCard, RadarMemoryContext, RadarRequest } from "./types";
 import { getRealEnv } from "./env";
+import { buildIdeaPlan, formatIdeaPlan } from "./idea-planner";
 
 type OpenAiSynthesis = {
   problems: ChainProblem[];
@@ -71,7 +72,7 @@ export async function synthesizeWithOpenAI(
         },
         {
           role: "user",
-          content: buildSynthesisPrompt(request, sourcePack, formatMemoryContext(memory)),
+          content: buildSynthesisPrompt(request, sourcePack, memory),
         },
       ],
     }),
@@ -90,7 +91,9 @@ export async function synthesizeWithOpenAI(
   return normalizeSynthesis(parsed, request, sources);
 }
 
-function buildSynthesisPrompt(request: RadarRequest, sourcePack: string, memoryPack: string): string {
+function buildSynthesisPrompt(request: RadarRequest, sourcePack: string, memory: RadarMemoryContext): string {
+  const memoryPack = formatMemoryContext(memory);
+  const ideaPlan = formatIdeaPlan(buildIdeaPlan(memory, request.focusChains));
   return `
 Builder profile:
 ${request.builderProfile || "Unknown builder. Assume strong solo builder who can move fast."}
@@ -107,15 +110,19 @@ ${sourcePack}
 Memory from previous JudgeSwarm runs:
 ${memoryPack}
 
+${ideaPlan}
+
 Task:
 1. Extract real chain/ecosystem problems from the sources.
-2. Generate exactly 10 serious hackathon ideas.
+2. Generate exactly 10 serious hackathon ideas using the Problem-first generation plan when mined problems exist.
 3. Every idea must be evidence-backed and brutally attacked.
 4. Avoid generic AI wallet assistants, generic DeFi dashboards, NFT marketplaces, DAO voting clones, and ideas where crypto is ornamental.
 5. If evidence is weak, say weak. If sponsor fit is forced, say forced.
 6. Do not repeat previous recommendations unless the new version is materially sharper and you explicitly sharpen it.
 7. Treat rejected ideas as negative examples. Do not rename a killed idea and present it as new.
 8. Prefer ideas connected to recurring problems, but only if the angle is not stale.
+9. For problem-derived ideas, set ideaType="problem-derived", originProblem to the source problem, and originHackathon to the paired hackathon.
+10. For the one wildcard idea, set ideaType="wildcard".
 
 Return JSON with this exact shape:
 {
@@ -134,6 +141,9 @@ Return JSON with this exact shape:
       "id": "idea-1",
       "title": "short title",
       "oneLiner": "one sentence",
+      "ideaType": "problem-derived | wildcard",
+      "originProblem": "problem this idea solves, or empty for wildcard",
+      "originHackathon": "paired hackathon name, or empty if none",
       "targetChains": ["chain"],
       "targetSponsors": ["sponsor or ecosystem"],
       "sourceSignals": ["signal with source hint"],
@@ -276,6 +286,13 @@ function normalizeIdea(value: unknown, index: number): IdeaCard | null {
     id: stringValue(record.id, `idea-${index + 1}`),
     title: stringValue(record.title, `Idea ${index + 1}`),
     oneLiner: stringValue(record.oneLiner, "No one-liner supplied"),
+    ideaType: enumValue<NonNullable<IdeaCard["ideaType"]>>(
+      record.ideaType,
+      ["problem-derived", "wildcard"],
+      index === 9 ? "wildcard" : "problem-derived",
+    ),
+    originProblem: stringValue(record.originProblem, ""),
+    originHackathon: stringValue(record.originHackathon, ""),
     targetChains: stringArray(record.targetChains),
     targetSponsors: stringArray(record.targetSponsors),
     sourceSignals: stringArray(record.sourceSignals),
@@ -326,6 +343,9 @@ function fallbackSynthesis(request: RadarRequest, sources: FetchedSource[]): Ope
       id: `idea-${index + 1}`,
       title: `Evidence-backed idea slot ${index + 1}`,
       oneLiner: "Set OPENAI_API_KEY to generate a real idea from the research corpus.",
+      ideaType: index === 9 ? "wildcard" : "problem-derived",
+      originProblem: "Missing model synthesis",
+      originHackathon: "",
       targetChains: request.focusChains.length ? request.focusChains : [chain],
       targetSponsors: [],
       sourceSignals,
