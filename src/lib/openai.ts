@@ -214,6 +214,18 @@ function formatMemoryContext(memory: RadarMemoryContext): string {
     );
   }
 
+  if (memory.minedProblems.length) {
+    sections.push(
+      [
+        "Mined real builder problems from GitHub issues, StackExchange, and forums. Prefer ideas that solve these:",
+        ...memory.minedProblems.map(
+          (item) =>
+            `- ${item.chain}: ${item.problem} | severity=${item.severity} | evidence=${item.evidenceCount} | angle=${item.hackathonAngle} | examples=${item.exampleUrls.slice(0, 2).join(", ")}`,
+        ),
+      ].join("\n"),
+    );
+  }
+
   return sections.length ? sections.join("\n\n") : "No prior memory yet. Treat this as an initial run.";
 }
 

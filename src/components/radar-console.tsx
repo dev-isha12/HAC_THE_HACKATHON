@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, ReactNode, useEffect, useMemo, useState } from "react";
-import type { HackathonOpportunity, KnowledgeStat, RadarResult, RankedIdea, RecentRun } from "@/lib/types";
+import type { ChainProblemCluster, HackathonOpportunity, KnowledgeStat, RadarResult, RankedIdea, RecentRun } from "@/lib/types";
 
 const DEFAULT_CHAINS = "Solana, Ethereum, Base, Monad";
 
@@ -19,6 +19,7 @@ export function RadarConsole() {
   const [recentRuns, setRecentRuns] = useState<RecentRun[]>([]);
   const [knowledgeStats, setKnowledgeStats] = useState<KnowledgeStat[]>([]);
   const [hackathons, setHackathons] = useState<HackathonOpportunity[]>([]);
+  const [problemClusters, setProblemClusters] = useState<ChainProblemCluster[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -31,6 +32,7 @@ export function RadarConsole() {
     void loadRecentRuns();
     void loadKnowledgeStats();
     void loadHackathons();
+    void loadProblems();
   }, []);
 
   async function loadRecentRuns() {
@@ -63,6 +65,16 @@ export function RadarConsole() {
     }
   }
 
+  async function loadProblems() {
+    try {
+      const response = await fetch("/api/problems");
+      const json = await response.json();
+      if (response.ok) setProblemClusters((json.problems ?? []) as ChainProblemCluster[]);
+    } catch {
+      setProblemClusters([]);
+    }
+  }
+
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setIsLoading(true);
@@ -89,6 +101,7 @@ export function RadarConsole() {
       await loadRecentRuns();
       await loadKnowledgeStats();
       await loadHackathons();
+      await loadProblems();
     } catch (runError) {
       setError(runError instanceof Error ? runError.message : "Unknown error");
     } finally {
@@ -208,6 +221,7 @@ export function RadarConsole() {
 
       <RecentRuns runs={recentRuns} />
       <HackathonPanel hackathons={hackathons} />
+      <ProblemPanel problems={problemClusters} />
       <KnowledgeStats stats={knowledgeStats} />
     </div>
   );
@@ -333,6 +347,53 @@ function HackathonPanel({ hackathons }: { hackathons: HackathonOpportunity[] }) 
             >
               Open
             </a>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function ProblemPanel({ problems }: { problems: ChainProblemCluster[] }) {
+  if (!problems.length) return null;
+
+  return (
+    <section className="rounded-3xl border border-neutral-200 bg-white p-5 shadow-sm dark:border-neutral-800 dark:bg-neutral-950">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold text-neutral-950 dark:text-neutral-50">Problem miner</h2>
+          <p className="mt-1 text-sm leading-6 text-neutral-600 dark:text-neutral-400">
+            Real builder pain mined from public GitHub issues, Stack Exchange, and forums.
+          </p>
+        </div>
+        <span className="rounded-full bg-neutral-100 px-3 py-1 text-xs font-medium text-neutral-600 dark:bg-neutral-900 dark:text-neutral-300">
+          {problems.length} clusters
+        </span>
+      </div>
+      <div className="mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+        {problems.slice(0, 6).map((problem) => (
+          <article key={problem.id} className="rounded-2xl border border-neutral-200 p-4 dark:border-neutral-800">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-medium text-neutral-700 dark:bg-neutral-900 dark:text-neutral-300">
+                {problem.chain}
+              </span>
+              <span className="rounded-full bg-neutral-950 px-2.5 py-1 text-xs font-medium text-white dark:bg-neutral-50 dark:text-neutral-950">
+                {problem.severity}
+              </span>
+              <span className="font-mono text-xs tabular-nums text-neutral-500">{problem.evidenceCount} signals</span>
+            </div>
+            <h3 className="mt-3 line-clamp-2 font-semibold text-neutral-950 dark:text-neutral-50">{problem.problem}</h3>
+            <p className="mt-2 line-clamp-2 text-sm leading-6 text-neutral-600 dark:text-neutral-400">{problem.hackathonAngle}</p>
+            {problem.exampleUrls[0] ? (
+              <a
+                href={problem.exampleUrls[0]}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-4 inline-flex min-h-10 items-center rounded-full border border-neutral-200 px-3 text-sm font-medium text-neutral-900 transition hover:bg-neutral-100 focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2 dark:border-neutral-800 dark:text-neutral-100 dark:hover:bg-neutral-900 dark:focus-visible:ring-neutral-200"
+              >
+                Evidence
+              </a>
+            ) : null}
           </article>
         ))}
       </div>

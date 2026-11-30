@@ -167,6 +167,14 @@ export type RadarMemoryContext = {
     reason: string;
     tags: string[];
   }>;
+  minedProblems: Array<{
+    chain: string;
+    problem: string;
+    severity: string;
+    evidenceCount: number;
+    hackathonAngle: string;
+    exampleUrls: string[];
+  }>;
 };
 
 export type KnowledgeCandidate = {
@@ -232,5 +240,41 @@ export type HackathonRefreshResult = {
   discovered: number;
   stored: number;
   top: HackathonOpportunity[];
+  warnings: string[];
+};
+
+export type ProblemEvidence = {
+  id: string;
+  chain: string;
+  sourceType: "github_issue" | "stackexchange" | "forum" | "knowledge";
+  sourceName: string;
+  title: string;
+  url: string;
+  body: string;
+  tags: string[];
+  createdAt: string | null;
+  discoveredAt: string;
+};
+
+export type ChainProblemCluster = {
+  id: string;
+  chain: string;
+  category: string;
+  problem: string;
+  summary: string;
+  severity: "low" | "medium" | "high";
+  evidenceCount: number;
+  sources: string[];
+  exampleUrls: string[];
+  hackathonAngle: string;
+  updatedAt: string;
+};
+
+export type ProblemRefreshResult = {
+  runId: string;
+  chains: string[];
+  evidenceFound: number;
+  clustersStored: number;
+  top: ChainProblemCluster[];
   warnings: string[];
 };

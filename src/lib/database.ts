@@ -1,6 +1,15 @@
 import { Pool } from "pg";
 import { getRealEnv } from "./env";
-import type { HackathonOpportunity, KnowledgeItem, KnowledgeStat, RadarMemoryContext, RadarResult, RecentRun } from "./types";
+import type {
+  ChainProblemCluster,
+  HackathonOpportunity,
+  KnowledgeItem,
+  KnowledgeStat,
+  ProblemEvidence,
+  RadarMemoryContext,
+  RadarResult,
+  RecentRun,
+} from "./types";
 
 let pool: Pool | null = null;
 let schemaReady = false;
@@ -293,6 +302,7 @@ export async function getRadarMemoryContext(focusChains: string[] = []): Promise
     recurringProblems: [],
     recentKnowledge: [],
     activeHackathons: [],
+    minedProblems: [],
   };
 
   const db = getPool();
@@ -302,7 +312,7 @@ export async function getRadarMemoryContext(focusChains: string[] = []): Promise
     await ensureSchema(db);
 
     const normalizedChains = focusChains.map((chain) => chain.toLowerCase());
-    const [recommendations, rejected, problems, knowledge, hackathons] = await Promise.all([
+    const [recommendations, rejected, problems, knowledge, hackathons, minedProblems] = await Promise.all([
       db.query<{
         title: string;
         score: number | null;
@@ -381,6 +391,24 @@ export async function getRadarMemoryContext(focusChains: string[] = []): Promise
         order by opportunity_score desc, ends_at asc nulls last
         limit 8`,
       ),
+      db.query<{
+        chain: string;
+        problem: string;
+        severity: string;
+        evidence_count: number;
+        hackathon_angle: string;
+        example_urls: unknown;
+      }>(
+        `select chain, problem, severity, evidence_count, hackathon_angle, example_urls
+        from chain_problem_clusters
+        where ($1::text[] = '{}'::text[] or lower(chain) = any($1::text[]))
+        order by
+          case severity when 'high' then 3 when 'medium' then 2 else 1 end desc,
+          evidence_count desc,
+          updated_at desc
+        limit 16`,
+        [normalizedChains],
+      ),
     ]);
 
     return {
@@ -420,6 +448,14 @@ export async function getRadarMemoryContext(focusChains: string[] = []): Promise
         opportunityScore: row.opportunity_score,
         reason: row.reason,
         tags: parseStringArray(row.tags),
+      })),
+      minedProblems: minedProblems.rows.map((row) => ({
+        chain: row.chain,
+        problem: row.problem,
+        severity: row.severity,
+        evidenceCount: row.evidence_count,
+        hackathonAngle: row.hackathon_angle,
+        exampleUrls: parseStringArray(row.example_urls),
       })),
     };
   } catch {
@@ -585,6 +621,134 @@ export async function listTopHackathons(limit = 8): Promise<HackathonOpportunity
   }));
 }
 
+export async function persistProblemMiningResult(evidence: ProblemEvidence[], clusters: ChainProblemCluster[]): Promise<number> {
+  const db = getPool();
+  if (!db) return 0;
+  await ensureSchema(db);
+
+  const client = await db.connect();
+  try {
+    await client.query("begin");
+
+    for (const item of evidence) {
+      await client.query(
+        `insert into problem_evidence (
+          id, chain, source_type, source_name, title, url, body, tags, created_at, discovered_at
+        ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+        on conflict (id) do update set
+          body = excluded.body,
+          tags = excluded.tags,
+          discovered_at = excluded.discovered_at`,
+        [
+          item.id,
+          item.chain,
+          item.sourceType,
+          item.sourceName,
+          item.title,
+          item.url,
+          item.body,
+          JSON.stringify(item.tags),
+          item.createdAt,
+          item.discoveredAt,
+        ],
+      );
+    }
+
+    for (const cluster of clusters) {
+      await client.query(
+        `insert into chain_problem_clusters (
+          id, chain, category, problem, summary, severity, evidence_count, sources, example_urls, hackathon_angle, updated_at
+        ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+        on conflict (id) do update set
+          problem = excluded.problem,
+          summary = excluded.summary,
+          severity = excluded.severity,
+          evidence_count = excluded.evidence_count,
+          sources = excluded.sources,
+          example_urls = excluded.example_urls,
+          hackathon_angle = excluded.hackathon_angle,
+          updated_at = excluded.updated_at`,
+        [
+          cluster.id,
+          cluster.chain,
+          cluster.category,
+          cluster.problem,
+          cluster.summary,
+          cluster.severity,
+          cluster.evidenceCount,
+          JSON.stringify(cluster.sources),
+          JSON.stringify(cluster.exampleUrls),
+          cluster.hackathonAngle,
+          cluster.updatedAt,
+        ],
+      );
+    }
+
+    await client.query("commit");
+    return clusters.length;
+  } catch (error) {
+    await client.query("rollback");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+export async function listTopProblemClusters(limit = 16): Promise<ChainProblemCluster[]> {
+  const db = getPool();
+  if (!db) return [];
+  await ensureSchema(db);
+
+  const result = await db.query<{
+    id: string;
+    chain: string;
+    category: string;
+    problem: string;
+    summary: string;
+    severity: "low" | "medium" | "high";
+    evidence_count: number;
+    sources: unknown;
+    example_urls: unknown;
+    hackathon_angle: string;
+    updated_at: Date;
+  }>(
+    `with ranked as (
+      select *,
+        row_number() over (
+          partition by chain
+          order by
+            case severity when 'high' then 3 when 'medium' then 2 else 1 end desc,
+            evidence_count desc,
+            updated_at desc
+        ) as chain_rank
+      from chain_problem_clusters
+    )
+    select *
+    from ranked
+    where chain_rank <= 4
+    order by
+      case severity when 'high' then 3 when 'medium' then 2 else 1 end desc,
+      evidence_count desc,
+      updated_at desc
+    limit $1`,
+    [Math.max(1, Math.min(60, limit))],
+  );
+
+  return result.rows.map((row) => ({
+    id: row.id,
+    chain: row.chain,
+    category: row.category,
+    problem: row.problem,
+    summary: row.summary,
+    severity: row.severity,
+    evidenceCount: row.evidence_count,
+    sources: parseStringArray(row.sources),
+    exampleUrls: parseStringArray(row.example_urls),
+    hackathonAngle: row.hackathon_angle,
+    updatedAt: row.updated_at.toISOString(),
+  }));
+}
+
 function parseStringArray(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   return value.filter((item): item is string => typeof item === "string");
@@ -705,6 +869,33 @@ async function ensureSchema(db: Pool): Promise<void> {
       last_checked_at timestamptz not null
     );
 
+    create table if not exists problem_evidence (
+      id text primary key,
+      chain text not null,
+      source_type text not null,
+      source_name text not null,
+      title text not null,
+      url text not null,
+      body text not null,
+      tags jsonb not null,
+      created_at timestamptz,
+      discovered_at timestamptz not null
+    );
+
+    create table if not exists chain_problem_clusters (
+      id text primary key,
+      chain text not null,
+      category text not null,
+      problem text not null,
+      summary text not null,
+      severity text not null,
+      evidence_count integer not null,
+      sources jsonb not null,
+      example_urls jsonb not null,
+      hackathon_angle text not null,
+      updated_at timestamptz not null
+    );
+
     create index if not exists radar_runs_created_at_idx on radar_runs(created_at desc);
     create index if not exists radar_ideas_score_idx on radar_ideas(score desc);
     create index if not exists radar_sources_url_idx on radar_sources(url);
@@ -713,6 +904,9 @@ async function ensureSchema(db: Pool): Promise<void> {
     create index if not exists knowledge_items_published_idx on knowledge_items(published_at desc);
     create index if not exists hackathon_opportunities_score_idx on hackathon_opportunities(opportunity_score desc);
     create index if not exists hackathon_opportunities_ends_at_idx on hackathon_opportunities(ends_at asc);
+    create index if not exists problem_evidence_chain_idx on problem_evidence(lower(chain));
+    create index if not exists problem_evidence_created_idx on problem_evidence(created_at desc);
+    create index if not exists chain_problem_clusters_rank_idx on chain_problem_clusters(severity, evidence_count desc);
   `);
 
   schemaReady = true;
