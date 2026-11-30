@@ -106,6 +106,15 @@ async function discoverKnowledgeCandidates(
         }
       }
     }
+
+    const hnItems = await searchHackerNews(config.chain, config.searchQueries.slice(0, mode === "backfill" ? 4 : 2), since, warnings);
+    all.push(...hnItems);
+
+    const githubItems = await searchGitHub(config.chain, config.searchQueries.slice(0, mode === "backfill" ? 3 : 1), warnings);
+    all.push(...githubItems);
+
+    const arxivItems = await searchArxiv(config.chain, arxivQueriesForChain(config.chain).slice(0, mode === "backfill" ? 3 : 1), since, warnings);
+    all.push(...arxivItems);
   }
 
   return dedupeCandidates(all).sort((a, b) => {
@@ -113,6 +122,184 @@ async function discoverKnowledgeCandidates(
     const bTime = b.publishedAt ? Date.parse(b.publishedAt) : 0;
     return bTime - aTime;
   });
+}
+
+async function searchHackerNews(
+  chain: string,
+  queries: string[],
+  since: Date,
+  warnings: string[],
+): Promise<KnowledgeCandidate[]> {
+  const candidates: KnowledgeCandidate[] = [];
+  const sinceSeconds = Math.floor(since.getTime() / 1000);
+
+  for (const query of queries) {
+    try {
+      const params = new URLSearchParams({
+        query,
+        tags: "story",
+        numericFilters: `created_at_i>${sinceSeconds},points>2`,
+        hitsPerPage: "8",
+      });
+      const response = await fetch(`https://hn.algolia.com/api/v1/search_by_date?${params.toString()}`, {
+        signal: AbortSignal.timeout(12_000),
+        headers: {
+          Accept: "application/json",
+          "User-Agent": "JudgeSwarmRadar/0.3 (+HN public API)",
+        },
+      });
+      if (!response.ok) {
+        warnings.push(`HN search failed for "${query}" with HTTP ${response.status}`);
+        continue;
+      }
+      const json = (await response.json()) as {
+        hits?: Array<{
+          title?: string;
+          url?: string;
+          objectID?: string;
+          created_at?: string;
+        }>;
+      };
+      for (const hit of json.hits ?? []) {
+        const url = hit.url || (hit.objectID ? `https://news.ycombinator.com/item?id=${hit.objectID}` : "");
+        if (!url) continue;
+        candidates.push({
+          id: makeKnowledgeId(url, chain),
+          chain,
+          sourceName: "Hacker News",
+          sourceType: "forum",
+          title: hit.title || `HN result for ${query}`,
+          url,
+          publishedAt: safeIsoDate(hit.created_at ?? ""),
+        });
+      }
+    } catch (error) {
+      warnings.push(`HN search failed for "${query}": ${error instanceof Error ? error.message : "unknown error"}`);
+    }
+  }
+
+  return candidates;
+}
+
+async function searchGitHub(chain: string, queries: string[], warnings: string[]): Promise<KnowledgeCandidate[]> {
+  const candidates: KnowledgeCandidate[] = [];
+  const token = getRealEnv("GITHUB_TOKEN");
+
+  for (const query of queries) {
+    try {
+      const q = `${query} in:name,description,readme archived:false`;
+      const params = new URLSearchParams({
+        q,
+        sort: "updated",
+        order: "desc",
+        per_page: "8",
+      });
+      const response = await fetch(`https://api.github.com/search/repositories?${params.toString()}`, {
+        signal: AbortSignal.timeout(12_000),
+        headers: {
+          Accept: "application/vnd.github+json",
+          "User-Agent": "JudgeSwarmRadar/0.3 (+GitHub public search)",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+      });
+      if (!response.ok) {
+        warnings.push(`GitHub search failed for "${query}" with HTTP ${response.status}`);
+        continue;
+      }
+      const json = (await response.json()) as {
+        items?: Array<{
+          full_name?: string;
+          html_url?: string;
+          description?: string;
+          updated_at?: string;
+          stargazers_count?: number;
+        }>;
+      };
+      for (const repo of json.items ?? []) {
+        if (!repo.html_url) continue;
+        candidates.push({
+          id: makeKnowledgeId(repo.html_url, chain),
+          chain,
+          sourceName: "GitHub Search",
+          sourceType: "search",
+          title: repo.full_name || repo.html_url,
+          url: repo.html_url,
+          publishedAt: safeIsoDate(repo.updated_at ?? ""),
+        });
+      }
+    } catch (error) {
+      warnings.push(`GitHub search failed for "${query}": ${error instanceof Error ? error.message : "unknown error"}`);
+    }
+  }
+
+  return candidates;
+}
+
+async function searchArxiv(chain: string, queries: string[], since: Date, warnings: string[]): Promise<KnowledgeCandidate[]> {
+  const candidates: KnowledgeCandidate[] = [];
+  if (!queries.length) return candidates;
+
+  for (const query of queries) {
+    try {
+      const params = new URLSearchParams({
+        search_query: query,
+        sortBy: "submittedDate",
+        sortOrder: "descending",
+        max_results: "8",
+      });
+      const response = await fetch(`https://export.arxiv.org/api/query?${params.toString()}`, {
+        signal: AbortSignal.timeout(15_000),
+        headers: {
+          Accept: "application/atom+xml, application/xml, text/xml",
+          "User-Agent": "JudgeSwarmRadar/0.3 (+arXiv public API; contact local)",
+        },
+      });
+      if (!response.ok) {
+        warnings.push(`arXiv search failed for "${query}" with HTTP ${response.status}`);
+        continue;
+      }
+      const xml = await response.text();
+      const entries = parseFeedItems(xml).filter((item) => !item.publishedAt || new Date(item.publishedAt) >= since);
+      for (const entry of entries) {
+        candidates.push({
+          id: makeKnowledgeId(entry.url, chain),
+          chain,
+          sourceName: "arXiv",
+          sourceType: "rss",
+          title: entry.title || `arXiv result for ${query}`,
+          url: entry.url,
+          publishedAt: entry.publishedAt,
+        });
+      }
+    } catch (error) {
+      warnings.push(`arXiv search failed for "${query}": ${error instanceof Error ? error.message : "unknown error"}`);
+    }
+  }
+
+  return candidates;
+}
+
+function arxivQueriesForChain(chain: string): string[] {
+  if (chain === "Ethereum") {
+    return [
+      'all:"zero knowledge" AND all:blockchain',
+      'all:"smart contract" AND all:verification',
+      'all:"post quantum" AND all:blockchain',
+    ];
+  }
+  if (chain === "Solana") {
+    return [
+      'all:"blockchain" AND all:"parallel execution"',
+      'all:"smart contract" AND all:performance',
+    ];
+  }
+  if (chain === "Monad") {
+    return [
+      'all:"parallel execution" AND all:blockchain',
+      'all:"EVM" AND all:performance',
+    ];
+  }
+  return ['all:"blockchain" AND all:"user experience"'];
 }
 
 async function readRssFeed(

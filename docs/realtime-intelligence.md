@@ -14,6 +14,9 @@ JudgeSwarm should stay current without becoming a noisy scraper. The safe rule i
 | URL reader | Jina Reader | implemented | Used as fallback when normal fetch is blocked/thin. |
 | Official feeds | RSS/Atom/manual pages | implemented | Ethereum, Solana, Base, Monad, plus security/sponsor sources. |
 | Security signal | CIRG | implemented | Useful for cryptography incident/risk ideas, not general hackathon discovery. |
+| Developer sentiment | Hacker News Algolia | implemented | Free, no-key API for public HN stories. |
+| OSS tooling signal | GitHub Search | implemented | Public search with strict rate limits; optional `GITHUB_TOKEN` improves quota. |
+| Research signal | arXiv API | implemented | Free Atom API for crypto/ZK/security papers; respect rate limits. |
 
 ## Recommended open-source additions
 
@@ -93,6 +96,46 @@ Good for:
 - cryptography incidents
 - post-quantum risk
 - verification and formal methods
+
+### 6. YouTube RSS
+
+Safe option for public channel updates. Every channel has a feed if we know its channel ID:
+
+```text
+https://www.youtube.com/feeds/videos.xml?channel_id=CHANNEL_ID
+```
+
+Use this for official protocol/devrel channels. Do not download videos by default; store title, description, link, and publication date. Transcript extraction can be added later for user-supplied video URLs only.
+
+### 7. Reddit
+
+Do not depend on Reddit RSS. Reddit announced RSS shutdown in November 2026, and public logged-out access is unreliable.
+
+Safe alternatives:
+
+- Hacker News Algolia for developer sentiment
+- Google Alerts manually exported as RSS
+- user-provided Reddit links as custom sources
+- official Reddit API only if the user provides approved access later
+
+Avoid cookie/browser scraping Reddit by default.
+
+### 8. X/Twitter
+
+Do not add open-source X/Twitter scrapers by default.
+
+Reason:
+
+- Most working OSS options require logged-in accounts/cookies.
+- Accounts can be locked or suspended.
+- Libraries break frequently as X changes internal APIs.
+- This creates legal, operational, and security risk.
+
+Safe alternatives:
+
+- user-provided tweet URLs as custom sources
+- protocol blogs/newsletters that summarize important X announcements
+- official/paid X API only if the user explicitly chooses it later
 
 ## Source quality policy
 
