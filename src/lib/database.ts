@@ -551,7 +551,9 @@ export async function listTopHackathons(limit = 8): Promise<HackathonOpportunity
     discovered_at: Date;
     last_checked_at: Date;
   }>(
-    `select *
+    `select
+      id, name, url, platform, source, description, starts_at, ends_at, mode, location,
+      prize_pool, chains, tags, opportunity_score, reason, discovered_at, last_checked_at
     from hackathon_opportunities
     where (ends_at is null or ends_at > now())
       and lower(name) not in ('ethglobal.com', 'events', 'upcoming', 'past')
