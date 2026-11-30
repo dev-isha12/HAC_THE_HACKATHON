@@ -14,6 +14,14 @@ import type {
 let pool: Pool | null = null;
 let schemaReady = false;
 
+function cleanText(value: string): string {
+  return value.replace(/\u0000/g, "");
+}
+
+function json(value: unknown): string {
+  return JSON.stringify(value, (_key, item) => (typeof item === "string" ? cleanText(item) : item));
+}
+
 export function hasDatabaseUrl(): boolean {
   return Boolean(getRealEnv("DATABASE_URL"));
 }
@@ -73,11 +81,11 @@ export async function persistRadarResultToDatabase(result: RadarResult): Promise
         result.createdAt,
         result.recommendedIdeaId,
         result.brutalSummary,
-        JSON.stringify(result.inputs),
-        JSON.stringify(result.environment),
-        JSON.stringify(result.model),
-        JSON.stringify(result.warnings),
-        JSON.stringify(result),
+        json(result.inputs),
+        json(result.environment),
+        json(result.model),
+        json(result.warnings),
+        json(result),
       ],
     );
 
@@ -105,14 +113,14 @@ export async function persistRadarResultToDatabase(result: RadarResult): Promise
           source.title,
           source.url,
           source.kind,
-          JSON.stringify(source.chains),
-          JSON.stringify(source.topics),
+          json(source.chains),
+          json(source.topics),
           source.weight,
           source.discovery ?? null,
           source.ok,
           source.status ?? null,
           source.contentType ?? null,
-          source.text,
+          cleanText(source.text),
           source.error ?? null,
         ],
       );
@@ -167,9 +175,9 @@ export async function persistRadarResultToDatabase(result: RadarResult): Promise
           idea.oneLiner,
           idea.score,
           idea.verdict,
-          JSON.stringify(idea.judgeVotes),
-          JSON.stringify(idea.targetChains),
-          JSON.stringify(idea.targetSponsors),
+          json(idea.judgeVotes),
+          json(idea.targetChains),
+          json(idea.targetSponsors),
           idea.cryptoNecessity,
           idea.sponsorFit,
           idea.novelty,
@@ -178,7 +186,7 @@ export async function persistRadarResultToDatabase(result: RadarResult): Promise
           idea.judgeRisk,
           idea.brutalJudgeObjection,
           idea.sharpenedVersion,
-          JSON.stringify(idea),
+          json(idea),
         ],
       );
     }
@@ -277,10 +285,10 @@ export async function persistKnowledgeItems(items: KnowledgeItem[]): Promise<num
           item.discoveredAt,
           item.lastCheckedAt,
           item.summary,
-          JSON.stringify(item.problemSignals),
-          JSON.stringify(item.opportunitySignals),
+          json(item.problemSignals),
+          json(item.opportunitySignals),
           item.importanceScore,
-          item.rawText,
+          cleanText(item.rawText),
         ],
       );
       stored += 1;
@@ -535,8 +543,8 @@ export async function persistHackathonOpportunities(items: HackathonOpportunity[
           item.mode,
           item.location,
           item.prizePool,
-          JSON.stringify(item.chains),
-          JSON.stringify(item.tags),
+          json(item.chains),
+          json(item.tags),
           item.opportunityScore,
           item.reason,
           item.discoveredAt,
@@ -646,8 +654,8 @@ export async function persistProblemMiningResult(evidence: ProblemEvidence[], cl
           item.sourceName,
           item.title,
           item.url,
-          item.body,
-          JSON.stringify(item.tags),
+          cleanText(item.body),
+          json(item.tags),
           item.createdAt,
           item.discoveredAt,
         ],
@@ -676,8 +684,8 @@ export async function persistProblemMiningResult(evidence: ProblemEvidence[], cl
           cluster.summary,
           cluster.severity,
           cluster.evidenceCount,
-          JSON.stringify(cluster.sources),
-          JSON.stringify(cluster.exampleUrls),
+          json(cluster.sources),
+          json(cluster.exampleUrls),
           cluster.hackathonAngle,
           cluster.updatedAt,
         ],
