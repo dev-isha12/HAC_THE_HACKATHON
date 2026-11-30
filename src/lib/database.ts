@@ -1,6 +1,6 @@
 import { Pool } from "pg";
 import { getRealEnv } from "./env";
-import type { KnowledgeItem, KnowledgeStat, RadarMemoryContext, RadarResult, RecentRun } from "./types";
+import type { HackathonOpportunity, KnowledgeItem, KnowledgeStat, RadarMemoryContext, RadarResult, RecentRun } from "./types";
 
 let pool: Pool | null = null;
 let schemaReady = false;
@@ -10,7 +10,7 @@ export function hasDatabaseUrl(): boolean {
 }
 
 function getPool(): Pool | null {
-  const connectionString = getRealEnv("DATABASE_URL");
+  const connectionString = normalizePostgresConnectionString(getRealEnv("DATABASE_URL"));
   if (!connectionString) return null;
   if (!pool) {
     pool = new Pool({
@@ -21,6 +21,20 @@ function getPool(): Pool | null {
     });
   }
   return pool;
+}
+
+function normalizePostgresConnectionString(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  try {
+    const url = new URL(value);
+    const sslmode = url.searchParams.get("sslmode");
+    if (sslmode === "require" || sslmode === "prefer" || sslmode === "verify-ca") {
+      url.searchParams.set("sslmode", "verify-full");
+    }
+    return url.toString();
+  } catch {
+    return value;
+  }
 }
 
 export async function persistRadarResultToDatabase(result: RadarResult): Promise<void> {
@@ -278,6 +292,7 @@ export async function getRadarMemoryContext(focusChains: string[] = []): Promise
     rejectedIdeas: [],
     recurringProblems: [],
     recentKnowledge: [],
+    activeHackathons: [],
   };
 
   const db = getPool();
@@ -287,7 +302,7 @@ export async function getRadarMemoryContext(focusChains: string[] = []): Promise
     await ensureSchema(db);
 
     const normalizedChains = focusChains.map((chain) => chain.toLowerCase());
-    const [recommendations, rejected, problems, knowledge] = await Promise.all([
+    const [recommendations, rejected, problems, knowledge, hackathons] = await Promise.all([
       db.query<{
         title: string;
         score: number | null;
@@ -351,6 +366,21 @@ export async function getRadarMemoryContext(focusChains: string[] = []): Promise
         limit 18`,
         [normalizedChains],
       ),
+      db.query<{
+        name: string;
+        url: string;
+        platform: string;
+        ends_at: Date | null;
+        opportunity_score: number;
+        reason: string;
+        tags: unknown;
+      }>(
+        `select name, url, platform, ends_at, opportunity_score, reason, tags
+        from hackathon_opportunities
+        where (ends_at is null or ends_at > now())
+        order by opportunity_score desc, ends_at asc nulls last
+        limit 8`,
+      ),
     ]);
 
     return {
@@ -381,6 +411,15 @@ export async function getRadarMemoryContext(focusChains: string[] = []): Promise
         importanceScore: row.importance_score,
         problemSignals: parseStringArray(row.problem_signals),
         publishedAt: row.published_at?.toISOString() ?? null,
+      })),
+      activeHackathons: hackathons.rows.map((row) => ({
+        name: row.name,
+        url: row.url,
+        platform: row.platform,
+        endsAt: row.ends_at?.toISOString() ?? null,
+        opportunityScore: row.opportunity_score,
+        reason: row.reason,
+        tags: parseStringArray(row.tags),
       })),
     };
   } catch {
@@ -414,6 +453,133 @@ export async function getKnowledgeStats(): Promise<KnowledgeStat[]> {
     count: Number(row.count),
     avgImportance: row.avg_importance === null ? 0 : Number(row.avg_importance),
     latestAt: row.latest_at?.toISOString() ?? null,
+  }));
+}
+
+export async function persistHackathonOpportunities(items: HackathonOpportunity[]): Promise<number> {
+  const db = getPool();
+  if (!db || !items.length) return 0;
+  await ensureSchema(db);
+
+  let stored = 0;
+  const client = await db.connect();
+  try {
+    await client.query("begin");
+    for (const item of items) {
+      await client.query(
+        `insert into hackathon_opportunities (
+          id, name, url, platform, source, description, starts_at, ends_at, mode, location,
+          prize_pool, chains, tags, opportunity_score, reason, discovered_at, last_checked_at
+        ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+        on conflict (id) do update set
+          name = excluded.name,
+          url = excluded.url,
+          platform = excluded.platform,
+          source = excluded.source,
+          description = excluded.description,
+          starts_at = excluded.starts_at,
+          ends_at = excluded.ends_at,
+          mode = excluded.mode,
+          location = excluded.location,
+          prize_pool = excluded.prize_pool,
+          chains = excluded.chains,
+          tags = excluded.tags,
+          opportunity_score = excluded.opportunity_score,
+          reason = excluded.reason,
+          last_checked_at = excluded.last_checked_at`,
+        [
+          item.id,
+          item.name,
+          item.url,
+          item.platform,
+          item.source,
+          item.description,
+          item.startsAt,
+          item.endsAt,
+          item.mode,
+          item.location,
+          item.prizePool,
+          JSON.stringify(item.chains),
+          JSON.stringify(item.tags),
+          item.opportunityScore,
+          item.reason,
+          item.discoveredAt,
+          item.lastCheckedAt,
+        ],
+      );
+      stored += 1;
+    }
+    await client.query("commit");
+    return stored;
+  } catch (error) {
+    await client.query("rollback");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+export async function replaceHackathonOpportunities(items: HackathonOpportunity[]): Promise<number> {
+  const db = getPool();
+  if (!db) return 0;
+  await ensureSchema(db);
+  await db.query("delete from hackathon_opportunities");
+  return persistHackathonOpportunities(items);
+}
+
+export async function listTopHackathons(limit = 8): Promise<HackathonOpportunity[]> {
+  const db = getPool();
+  if (!db) return [];
+  await ensureSchema(db);
+
+  const result = await db.query<{
+    id: string;
+    name: string;
+    url: string;
+    platform: HackathonOpportunity["platform"];
+    source: string;
+    description: string;
+    starts_at: Date | null;
+    ends_at: Date | null;
+    mode: HackathonOpportunity["mode"];
+    location: string | null;
+    prize_pool: string | null;
+    chains: unknown;
+    tags: unknown;
+    opportunity_score: number;
+    reason: string;
+    discovered_at: Date;
+    last_checked_at: Date;
+  }>(
+    `select *
+    from hackathon_opportunities
+    where (ends_at is null or ends_at > now())
+      and lower(name) not in ('ethglobal.com', 'events', 'upcoming', 'past')
+      and url !~* '\\.(png|jpg|jpeg|gif|webp|svg|ico)(\\?|$)'
+      and url ~* '(hack|devpost|ethglobal|dorahacks|colosseum|encode|superteam|bounty|earn|event)'
+    order by opportunity_score desc, ends_at asc nulls last
+    limit $1`,
+    [Math.max(1, Math.min(30, limit))],
+  );
+
+  return result.rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    url: row.url,
+    platform: row.platform,
+    source: row.source,
+    description: row.description,
+    startsAt: row.starts_at?.toISOString() ?? null,
+    endsAt: row.ends_at?.toISOString() ?? null,
+    mode: row.mode,
+    location: row.location,
+    prizePool: row.prize_pool,
+    chains: parseStringArray(row.chains),
+    tags: parseStringArray(row.tags),
+    opportunityScore: row.opportunity_score,
+    reason: row.reason,
+    discoveredAt: row.discovered_at.toISOString(),
+    lastCheckedAt: row.last_checked_at.toISOString(),
   }));
 }
 
@@ -517,12 +683,34 @@ async function ensureSchema(db: Pool): Promise<void> {
       raw_text text not null
     );
 
+    create table if not exists hackathon_opportunities (
+      id text primary key,
+      name text not null,
+      url text not null,
+      platform text not null,
+      source text not null,
+      description text not null,
+      starts_at timestamptz,
+      ends_at timestamptz,
+      mode text not null,
+      location text,
+      prize_pool text,
+      chains jsonb not null,
+      tags jsonb not null,
+      opportunity_score integer not null,
+      reason text not null,
+      discovered_at timestamptz not null,
+      last_checked_at timestamptz not null
+    );
+
     create index if not exists radar_runs_created_at_idx on radar_runs(created_at desc);
     create index if not exists radar_ideas_score_idx on radar_ideas(score desc);
     create index if not exists radar_sources_url_idx on radar_sources(url);
     create index if not exists knowledge_items_chain_idx on knowledge_items(lower(chain));
     create index if not exists knowledge_items_importance_idx on knowledge_items(importance_score desc);
     create index if not exists knowledge_items_published_idx on knowledge_items(published_at desc);
+    create index if not exists hackathon_opportunities_score_idx on hackathon_opportunities(opportunity_score desc);
+    create index if not exists hackathon_opportunities_ends_at_idx on hackathon_opportunities(ends_at asc);
   `);
 
   schemaReady = true;

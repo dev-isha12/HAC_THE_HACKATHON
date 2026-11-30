@@ -202,6 +202,18 @@ function formatMemoryContext(memory: RadarMemoryContext): string {
     );
   }
 
+  if (memory.activeHackathons.length) {
+    sections.push(
+      [
+        "Active hackathon opportunities. Prefer ideas that fit these competitions and sponsor tracks:",
+        ...memory.activeHackathons.map(
+          (item) =>
+            `- ${item.name} (${item.platform}) | score=${item.opportunityScore} | ends=${item.endsAt ?? "unknown"} | tags=${item.tags.join(", ")} | ${item.reason} | ${item.url}`,
+        ),
+      ].join("\n"),
+    );
+  }
+
   return sections.length ? sections.join("\n\n") : "No prior memory yet. Treat this as an initial run.";
 }
 

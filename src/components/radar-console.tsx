@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, ReactNode, useEffect, useMemo, useState } from "react";
-import type { KnowledgeStat, RadarResult, RankedIdea, RecentRun } from "@/lib/types";
+import type { HackathonOpportunity, KnowledgeStat, RadarResult, RankedIdea, RecentRun } from "@/lib/types";
 
 const DEFAULT_CHAINS = "Solana, Ethereum, Base, Monad";
 
@@ -18,6 +18,7 @@ export function RadarConsole() {
   const [result, setResult] = useState<RadarResult | null>(null);
   const [recentRuns, setRecentRuns] = useState<RecentRun[]>([]);
   const [knowledgeStats, setKnowledgeStats] = useState<KnowledgeStat[]>([]);
+  const [hackathons, setHackathons] = useState<HackathonOpportunity[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -29,6 +30,7 @@ export function RadarConsole() {
   useEffect(() => {
     void loadRecentRuns();
     void loadKnowledgeStats();
+    void loadHackathons();
   }, []);
 
   async function loadRecentRuns() {
@@ -48,6 +50,16 @@ export function RadarConsole() {
       if (response.ok) setKnowledgeStats((json.stats ?? []) as KnowledgeStat[]);
     } catch {
       setKnowledgeStats([]);
+    }
+  }
+
+  async function loadHackathons() {
+    try {
+      const response = await fetch("/api/hackathons");
+      const json = await response.json();
+      if (response.ok) setHackathons((json.hackathons ?? []) as HackathonOpportunity[]);
+    } catch {
+      setHackathons([]);
     }
   }
 
@@ -76,6 +88,7 @@ export function RadarConsole() {
       setResult(json as RadarResult);
       await loadRecentRuns();
       await loadKnowledgeStats();
+      await loadHackathons();
     } catch (runError) {
       setError(runError instanceof Error ? runError.message : "Unknown error");
     } finally {
@@ -194,6 +207,7 @@ export function RadarConsole() {
       </section>
 
       <RecentRuns runs={recentRuns} />
+      <HackathonPanel hackathons={hackathons} />
       <KnowledgeStats stats={knowledgeStats} />
     </div>
   );
@@ -272,6 +286,57 @@ function MiniMetric({ label, value }: { label: string; value: string }) {
       <p className="font-mono text-sm font-semibold tabular-nums text-neutral-950 dark:text-neutral-50">{value}</p>
       <p className="mt-0.5 text-[10px] uppercase tracking-wide text-neutral-500">{label}</p>
     </div>
+  );
+}
+
+function HackathonPanel({ hackathons }: { hackathons: HackathonOpportunity[] }) {
+  if (!hackathons.length) return null;
+
+  return (
+    <section className="rounded-3xl border border-neutral-200 bg-white p-5 shadow-sm dark:border-neutral-800 dark:bg-neutral-950">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold text-neutral-950 dark:text-neutral-50">Hackathon radar</h2>
+          <p className="mt-1 text-sm leading-6 text-neutral-600 dark:text-neutral-400">
+            Active competitions ranked by Web3 relevance, online fit, sponsor/chain signal, and timing.
+          </p>
+        </div>
+        <span className="rounded-full bg-neutral-100 px-3 py-1 text-xs font-medium text-neutral-600 dark:bg-neutral-900 dark:text-neutral-300">
+          {hackathons.length} tracked
+        </span>
+      </div>
+      <div className="mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+        {hackathons.slice(0, 6).map((hackathon) => (
+          <article key={hackathon.id} className="rounded-2xl border border-neutral-200 p-4 dark:border-neutral-800">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-xs font-medium uppercase tracking-wide text-neutral-500">{hackathon.platform}</p>
+                <h3 className="mt-1 line-clamp-2 font-semibold text-neutral-950 dark:text-neutral-50">{hackathon.name}</h3>
+              </div>
+              <span className="rounded-full bg-neutral-950 px-2.5 py-1 font-mono text-xs tabular-nums text-white dark:bg-neutral-50 dark:text-neutral-950">
+                {formatScore(hackathon.opportunityScore)}
+              </span>
+            </div>
+            <p className="mt-3 line-clamp-2 text-sm leading-6 text-neutral-600 dark:text-neutral-400">{hackathon.reason}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {[hackathon.mode, ...hackathon.chains, ...hackathon.tags].filter(Boolean).slice(0, 5).map((tag) => (
+                <span key={tag} className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs text-neutral-600 dark:bg-neutral-900 dark:text-neutral-300">
+                  {tag}
+                </span>
+              ))}
+            </div>
+            <a
+              href={hackathon.url}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-4 inline-flex min-h-10 items-center rounded-full border border-neutral-200 px-3 text-sm font-medium text-neutral-900 transition hover:bg-neutral-100 focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2 dark:border-neutral-800 dark:text-neutral-100 dark:hover:bg-neutral-900 dark:focus-visible:ring-neutral-200"
+            >
+              Open
+            </a>
+          </article>
+        ))}
+      </div>
+    </section>
   );
 }
 

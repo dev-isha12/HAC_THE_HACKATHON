@@ -1,0 +1,431 @@
+import { createHash } from "node:crypto";
+import { getRealEnv } from "./env";
+import { replaceHackathonOpportunities, listTopHackathons } from "./database";
+import type { HackathonOpportunity, HackathonRefreshResult } from "./types";
+
+type RawHackathon = {
+  name: string;
+  url: string;
+  platform: HackathonOpportunity["platform"];
+  source: string;
+  description: string;
+  startsAt: string | null;
+  endsAt: string | null;
+  mode: HackathonOpportunity["mode"];
+  location: string | null;
+  prizePool: string | null;
+  tags: string[];
+};
+
+const WEB3_KEYWORDS = [
+  "web3",
+  "crypto",
+  "blockchain",
+  "ethereum",
+  "solana",
+  "base",
+  "monad",
+  "defi",
+  "wallet",
+  "stablecoin",
+  "onchain",
+  "zero knowledge",
+  "zk",
+  "dao",
+  "nft",
+  "token",
+  "chainlink",
+  "circle",
+  "wormhole",
+];
+
+const CHAIN_KEYWORDS: Record<string, string[]> = {
+  Ethereum: ["ethereum", "ethglobal", "evm", "zk", "account abstraction", "defi"],
+  Solana: ["solana", "anchor", "superteam", "colosseum"],
+  Base: ["base", "coinbase", "farcaster", "onchain summer"],
+  Monad: ["monad"],
+};
+
+export async function refreshHackathons(): Promise<HackathonRefreshResult> {
+  const runId = `hackathons-${new Date().toISOString().replace(/[:.]/g, "-")}`;
+  const warnings: string[] = [];
+
+  const raw = [
+    ...(await discoverDevpost(warnings)),
+    ...(await discoverEthGlobal(warnings)),
+    ...(await discoverDoraHacks(warnings)),
+    ...(await discoverWithJina(warnings)),
+  ];
+
+  const opportunities = dedupeRawHackathons(raw)
+    .map(toOpportunity)
+    .filter((item) => item.opportunityScore >= 35)
+    .sort((a, b) => b.opportunityScore - a.opportunityScore)
+    .slice(0, 40);
+
+  const stored = await replaceHackathonOpportunities(opportunities);
+  const top = await listTopHackathons(8);
+
+  return {
+    runId,
+    discovered: raw.length,
+    stored,
+    top,
+    warnings,
+  };
+}
+
+async function discoverDevpost(warnings: string[]): Promise<RawHackathon[]> {
+  try {
+    const response = await fetch("https://devpost.com/hackathons", {
+      signal: AbortSignal.timeout(15_000),
+      headers: {
+        Accept: "text/html,application/xhtml+xml,text/plain",
+        "User-Agent": "JudgeSwarmRadar/0.4 (+hackathon discovery)",
+      },
+    });
+    if (!response.ok) {
+      warnings.push(`Devpost discovery failed with HTTP ${response.status}`);
+      return [];
+    }
+    const html = await response.text();
+    const json = extractJsonLd(html);
+    const elements = json?.itemListElement;
+    if (!Array.isArray(elements)) return [];
+
+    return elements
+      .map((entry: unknown): RawHackathon | null => {
+        const item = typeof entry === "object" && entry !== null ? (entry as { item?: Record<string, unknown> }).item : undefined;
+        if (!item) return null;
+        const url = stringValue(item.url) || stringValue(item["@id"]).replace(/#event$/, "");
+        if (!url) return null;
+        const keywords = Array.isArray(item.keywords) ? item.keywords.filter((tag): tag is string => typeof tag === "string") : [];
+        const location = parseLocation(item.location);
+        const additional = Array.isArray(item.additionalProperty) ? item.additionalProperty : [];
+        const prize = parsePrize(additional);
+        return {
+          name: stringValue(item.name) || "Untitled Devpost hackathon",
+          url,
+          platform: "Devpost",
+          source: "devpost-json-ld",
+          description: stringValue(item.description),
+          startsAt: safeIso(stringValue(item.startDate)),
+          endsAt: safeIso(stringValue(item.endDate)),
+          mode: stringValue(item.eventAttendanceMode).toLowerCase().includes("online") ? "online" : "offline",
+          location,
+          prizePool: prize,
+          tags: keywords,
+        };
+      })
+      .filter((item): item is RawHackathon => Boolean(item));
+  } catch (error) {
+    warnings.push(`Devpost discovery failed: ${error instanceof Error ? error.message : "unknown error"}`);
+    return [];
+  }
+}
+
+async function discoverEthGlobal(warnings: string[]): Promise<RawHackathon[]> {
+  try {
+    const response = await fetch("https://r.jina.ai/https://ethglobal.com/events", {
+      signal: AbortSignal.timeout(18_000),
+      headers: { Accept: "text/markdown" },
+    });
+    if (!response.ok) return [];
+    const text = await response.text();
+    return extractNamedEvents(text, "ETHGlobal", "https://ethglobal.com/events").map((event) => ({
+      ...event,
+      platform: "ETHGlobal" as const,
+      source: "ethglobal-events",
+      tags: [...event.tags, "ethereum", "hackathon"],
+    }));
+  } catch (error) {
+    warnings.push(`ETHGlobal discovery failed: ${error instanceof Error ? error.message : "unknown error"}`);
+    return [];
+  }
+}
+
+async function discoverDoraHacks(warnings: string[]): Promise<RawHackathon[]> {
+  try {
+    const response = await fetch("https://r.jina.ai/https://dorahacks.io/hackathon", {
+      signal: AbortSignal.timeout(18_000),
+      headers: { Accept: "text/markdown" },
+    });
+    if (!response.ok) return [];
+    const text = await response.text();
+    return extractNamedEvents(text, "DoraHacks", "https://dorahacks.io/hackathon").map((event) => ({
+      ...event,
+      platform: "DoraHacks" as const,
+      source: "dorahacks-hackathon",
+      tags: [...event.tags, "hackathon"],
+    }));
+  } catch (error) {
+    warnings.push(`DoraHacks discovery failed: ${error instanceof Error ? error.message : "unknown error"}`);
+    return [];
+  }
+}
+
+async function discoverWithJina(warnings: string[]): Promise<RawHackathon[]> {
+  const apiKey = getRealEnv("JINA_API_KEY");
+  if (!apiKey) return [];
+
+  const queries = [
+    "online web3 hackathon crypto blockchain prizes 2026",
+    "Solana online hackathon bounty 2026",
+    "Base blockchain online hackathon builders 2026",
+    "Monad hackathon bounty builders 2026",
+  ];
+  const found: RawHackathon[] = [];
+
+  for (const query of queries) {
+    try {
+      const response = await fetch(`https://s.jina.ai/?q=${encodeURIComponent(query)}`, {
+        signal: AbortSignal.timeout(12_000),
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          Accept: "text/plain, text/markdown",
+        },
+      });
+      if (!response.ok) continue;
+      const text = await response.text();
+      const urls = [...new Set(text.match(/https?:\/\/[^\s)\]>"']+/g) ?? [])]
+        .map((url) => url.replace(/[.,;]+$/, ""))
+        .filter(isLikelyHackathonUrl)
+        .slice(0, 6);
+      for (const url of urls) {
+        const title = titleFromUrl(url);
+        found.push({
+          name: title,
+          url,
+          platform: "Jina",
+          source: `jina:${query}`,
+          description: title,
+          startsAt: null,
+          endsAt: null,
+          mode: /online|virtual|async/i.test(url) ? "online" : "unknown",
+          location: null,
+          prizePool: null,
+          tags: title.toLowerCase().split(/\s+/).filter((word) => word.length > 3).slice(0, 8),
+        });
+      }
+    } catch (error) {
+      warnings.push(`Jina hackathon search failed for "${query}": ${error instanceof Error ? error.message : "unknown error"}`);
+    }
+  }
+
+  return found;
+}
+
+function toOpportunity(raw: RawHackathon): HackathonOpportunity {
+  const now = new Date().toISOString();
+  const name = normalizeHackathonName(raw.name, raw.url, raw.platform);
+  const text = `${name} ${raw.description} ${raw.tags.join(" ")} ${raw.url}`.toLowerCase();
+  const web3Matches = WEB3_KEYWORDS.filter((keyword) => text.includes(keyword));
+  const chains = Object.entries(CHAIN_KEYWORDS)
+    .filter(([, keywords]) => keywords.some((keyword) => text.includes(keyword)))
+    .map(([chain]) => chain);
+  const onlineBonus = raw.mode === "online" ? 22 : raw.mode === "hybrid" ? 14 : raw.mode === "unknown" ? 8 : 0;
+  const web3Bonus = Math.min(32, web3Matches.length * 7);
+  const chainBonus = Math.min(20, chains.length * 8);
+  const prizeBonus = raw.prizePool ? 12 : 0;
+  const deadlineBonus = scoreDeadline(raw.endsAt);
+  const platformBonus = raw.platform === "ETHGlobal" ? 12 : raw.platform === "Devpost" ? 8 : raw.platform === "DoraHacks" ? 8 : 4;
+  const score = clampScore(20 + onlineBonus + web3Bonus + chainBonus + prizeBonus + deadlineBonus + platformBonus);
+
+  const reasonParts = [
+    raw.mode === "online" ? "online-friendly" : raw.mode,
+    web3Matches.length ? `${web3Matches.slice(0, 4).join(", ")} signal` : "weak web3 signal",
+    chains.length ? `${chains.join("/")} fit` : "chain fit unclear",
+    raw.prizePool ? `prize: ${raw.prizePool}` : "prize unknown",
+  ];
+
+  return {
+    id: makeId(raw.url),
+    name,
+    url: raw.url,
+    platform: raw.platform,
+    source: raw.source,
+    description: raw.description.slice(0, 1_000),
+    startsAt: raw.startsAt,
+    endsAt: raw.endsAt,
+    mode: raw.mode,
+    location: raw.location,
+    prizePool: raw.prizePool,
+    chains: chains.length ? chains : inferChainsFromTags(raw.tags),
+    tags: [...new Set([...raw.tags, ...web3Matches])].slice(0, 16),
+    opportunityScore: score,
+    reason: reasonParts.join("; "),
+    discoveredAt: now,
+    lastCheckedAt: now,
+  };
+}
+
+function extractJsonLd(html: string): Record<string, unknown> | null {
+  const scripts = [...html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)];
+  for (const script of scripts) {
+    try {
+      const parsed = JSON.parse(script[1]);
+      if (parsed?.["@type"] === "ItemList") return parsed;
+    } catch {
+      // try next
+    }
+  }
+  return null;
+}
+
+function extractNamedEvents(text: string, platform: "ETHGlobal" | "DoraHacks", baseUrl: string): RawHackathon[] {
+  const lines = text.split(/\r?\n/);
+  const events: RawHackathon[] = [];
+  for (const line of lines) {
+    const heading = line.match(/^#{2,4}\s+(.+)/)?.[1]?.trim();
+    if (!heading) continue;
+    if (isGenericHeading(heading)) continue;
+    if (!/hack|agent|defi|online|global|solana|ethereum|base|monad|web3|crypto/i.test(heading)) continue;
+    events.push({
+      name: heading,
+      url: baseUrl,
+      platform,
+      source: platform,
+      description: heading,
+      startsAt: null,
+      endsAt: null,
+      mode: /online|async|virtual/i.test(heading) ? "online" : "unknown",
+      location: null,
+      prizePool: null,
+      tags: heading.toLowerCase().split(/\s+/).filter((word) => word.length > 3).slice(0, 8),
+    });
+  }
+  return events.slice(0, 20);
+}
+
+function normalizeHackathonName(name: string, url: string, platform: HackathonOpportunity["platform"]): string {
+  const trimmed = name.trim();
+  if (!trimmed || isGenericHeading(trimmed)) {
+    const fromUrl = titleFromUrl(url);
+    return fromUrl === "Hackathons" ? `${platform} Hackathons` : fromUrl;
+  }
+  if (trimmed.toLowerCase() === "hackathons") return `${platform} Hackathons`;
+  return trimmed;
+}
+
+function isGenericHeading(value: string): boolean {
+  const normalized = value.trim().toLowerCase();
+  return (
+    normalized === "events" ||
+    normalized === "hackathons" ||
+    normalized === "upcoming" ||
+    normalized === "past" ||
+    normalized.includes(".com") ||
+    normalized.includes("sign in") ||
+    normalized.includes("login")
+  );
+}
+
+function scoreDeadline(endsAt: string | null): number {
+  if (!endsAt) return 5;
+  const end = Date.parse(endsAt);
+  if (!Number.isFinite(end)) return 5;
+  const days = (end - Date.now()) / 86_400_000;
+  if (days < 0) return -40;
+  if (days <= 3) return 4;
+  if (days <= 45) return 18;
+  if (days <= 120) return 12;
+  return 4;
+}
+
+function parseLocation(value: unknown): string | null {
+  if (!value || typeof value !== "object") return null;
+  const record = value as Record<string, unknown>;
+  const address = record.address;
+  if (typeof address === "object" && address !== null) {
+    const addressRecord = address as Record<string, unknown>;
+    return [addressRecord.name, addressRecord.addressLocality, addressRecord.addressRegion].filter(Boolean).join(", ") || null;
+  }
+  return stringValue(record.name) || null;
+}
+
+function parsePrize(properties: unknown[]): string | null {
+  for (const property of properties) {
+    if (!property || typeof property !== "object") continue;
+    const record = property as Record<string, unknown>;
+    if (String(record.name ?? "").toLowerCase().includes("prize")) {
+      const value = stringValue(record.value);
+      const unit = stringValue(record.unitText);
+      return [value, unit].filter(Boolean).join(" ") || null;
+    }
+  }
+  return null;
+}
+
+function inferChainsFromTags(tags: string[]): string[] {
+  const text = tags.join(" ").toLowerCase();
+  return Object.entries(CHAIN_KEYWORDS)
+    .filter(([, keywords]) => keywords.some((keyword) => text.includes(keyword)))
+    .map(([chain]) => chain);
+}
+
+function dedupeRawHackathons(items: RawHackathon[]): RawHackathon[] {
+  const seen = new Set<string>();
+  const deduped: RawHackathon[] = [];
+  for (const item of items) {
+    const key = normalizeUrl(item.url) || item.name.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    deduped.push(item);
+  }
+  return deduped;
+}
+
+function isLikelyHackathonUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    const host = parsed.hostname.toLowerCase();
+    const full = `${host} ${parsed.pathname}`.toLowerCase();
+    if (/\.(png|jpg|jpeg|gif|webp|svg|ico|css|js|woff|woff2)$/i.test(parsed.pathname)) return false;
+    if (host.includes("youtube") || host.includes("google") || host.includes("x.com")) return false;
+    return /hackathon|\/hack|devpost|ethglobal|dorahacks|colosseum|encode|superteam|bounty|\/earn|event/i.test(full);
+  } catch {
+    return false;
+  }
+}
+
+function titleFromUrl(url: string): string {
+  try {
+    const parsed = new URL(url);
+    const slug = parsed.pathname.split("/").filter(Boolean).pop() || parsed.hostname;
+    const title = slug
+      .replace(/[-_]/g, " ")
+      .replace(/\b\w/g, (letter) => letter.toUpperCase())
+      .slice(0, 80);
+    return title === "Hackathons" ? `${parsed.hostname.replace(/^www\./, "")} Hackathons` : title;
+  } catch {
+    return "Discovered hackathon";
+  }
+}
+
+function normalizeUrl(url: string): string {
+  try {
+    const parsed = new URL(url);
+    parsed.hash = "";
+    return parsed.toString().replace(/\/$/, "");
+  } catch {
+    return url;
+  }
+}
+
+function safeIso(value: string): string | null {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+function stringValue(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function makeId(value: string): string {
+  return createHash("sha256").update(normalizeUrl(value)).digest("hex").slice(0, 32);
+}
+
+function clampScore(value: number): number {
+  return Math.max(0, Math.min(100, Math.round(value)));
+}

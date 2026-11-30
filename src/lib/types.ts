@@ -158,6 +158,15 @@ export type RadarMemoryContext = {
     problemSignals: string[];
     publishedAt: string | null;
   }>;
+  activeHackathons: Array<{
+    name: string;
+    url: string;
+    platform: string;
+    endsAt: string | null;
+    opportunityScore: number;
+    reason: string;
+    tags: string[];
+  }>;
 };
 
 export type KnowledgeCandidate = {
@@ -196,4 +205,32 @@ export type KnowledgeStat = {
   count: number;
   avgImportance: number;
   latestAt: string | null;
+};
+
+export type HackathonOpportunity = {
+  id: string;
+  name: string;
+  url: string;
+  platform: "Devpost" | "ETHGlobal" | "DoraHacks" | "Jina" | "Other";
+  source: string;
+  description: string;
+  startsAt: string | null;
+  endsAt: string | null;
+  mode: "online" | "offline" | "hybrid" | "unknown";
+  location: string | null;
+  prizePool: string | null;
+  chains: string[];
+  tags: string[];
+  opportunityScore: number;
+  reason: string;
+  discoveredAt: string;
+  lastCheckedAt: string;
+};
+
+export type HackathonRefreshResult = {
+  runId: string;
+  discovered: number;
+  stored: number;
+  top: HackathonOpportunity[];
+  warnings: string[];
 };
