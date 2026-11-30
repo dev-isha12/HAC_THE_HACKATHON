@@ -42,7 +42,7 @@ try {
   });
 
   console.log(JSON.stringify(result, null, 2));
-  if (!result.ok || result.ideaCount !== 10) {
+  if (!result.ok || result.ideaCount !== 3) {
     process.exitCode = 1;
   }
 } finally {

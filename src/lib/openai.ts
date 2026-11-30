@@ -114,15 +114,17 @@ ${ideaPlan}
 
 Task:
 1. Extract real chain/ecosystem problems from the sources.
-2. Generate exactly 10 serious hackathon ideas using the Problem-first generation plan when mined problems exist.
+2. Generate exactly 3 serious hackathon ideas using the Problem-first generation plan when mined problems exist.
 3. Every idea must be evidence-backed and brutally attacked.
 4. Avoid generic AI wallet assistants, generic DeFi dashboards, NFT marketplaces, DAO voting clones, and ideas where crypto is ornamental.
 5. If evidence is weak, say weak. If sponsor fit is forced, say forced.
 6. Do not repeat previous recommendations unless the new version is materially sharper and you explicitly sharpen it.
 7. Treat rejected ideas as negative examples. Do not rename a killed idea and present it as new.
 8. Prefer ideas connected to recurring problems, but only if the angle is not stale.
-9. For problem-derived ideas, set ideaType="problem-derived", originProblem to the source problem, and originHackathon to the paired hackathon.
-10. For the one wildcard idea, set ideaType="wildcard".
+9. For each idea, explain how it follows from stored chain knowledge, the hackathon circumstances, judge/sponsor signals, and previous winner patterns.
+10. If judge identities, judge blog posts, or previous winner evidence is not present in the provided sources/memory, write "unknown from current sources" instead of inventing it.
+11. For problem-derived ideas, set ideaType="problem-derived", originProblem to the source problem, and originHackathon to the paired hackathon.
+12. Do not output generic ideas. Each idea must feel chosen for this specific chain + hackathon + evidence context.
 
 Return JSON with this exact shape:
 {
@@ -144,6 +146,11 @@ Return JSON with this exact shape:
       "ideaType": "problem-derived | wildcard",
       "originProblem": "problem this idea solves, or empty for wildcard",
       "originHackathon": "paired hackathon name, or empty if none",
+      "knowledgeBasis": "which stored chain knowledge/problem evidence supports this idea",
+      "hackathonBasis": "what about the hackathon type/sponsors/prizes/tracks makes this idea fit, or unknown from current sources",
+      "judgeBasis": "what judges/judge blogs/sponsor decision signals suggest, or unknown from current sources",
+      "winnerPatternBasis": "what previous winner pattern this resembles, or unknown from current sources",
+      "evidenceLinks": ["source URL", "source URL"],
       "targetChains": ["chain"],
       "targetSponsors": ["sponsor or ecosystem"],
       "sourceSignals": ["signal with source hint"],
@@ -253,7 +260,7 @@ function normalizeSynthesis(raw: unknown, request: RadarRequest, sources: Fetche
   if (!raw || typeof raw !== "object") return fallbackSynthesis(request, sources);
   const record = raw as Record<string, unknown>;
   const problems = Array.isArray(record.problems) ? record.problems.map(normalizeProblem).filter(Boolean) : [];
-  const ideas = Array.isArray(record.ideas) ? record.ideas.map(normalizeIdea).filter(Boolean).slice(0, 10) : [];
+  const ideas = Array.isArray(record.ideas) ? record.ideas.map(normalizeIdea).filter(Boolean).slice(0, 3) : [];
 
   const fallback = fallbackSynthesis(request, sources);
   return {
@@ -286,13 +293,14 @@ function normalizeIdea(value: unknown, index: number): IdeaCard | null {
     id: stringValue(record.id, `idea-${index + 1}`),
     title: stringValue(record.title, `Idea ${index + 1}`),
     oneLiner: stringValue(record.oneLiner, "No one-liner supplied"),
-    ideaType: enumValue<NonNullable<IdeaCard["ideaType"]>>(
-      record.ideaType,
-      ["problem-derived", "wildcard"],
-      index === 9 ? "wildcard" : "problem-derived",
-    ),
+    ideaType: enumValue<NonNullable<IdeaCard["ideaType"]>>(record.ideaType, ["problem-derived", "wildcard"], "problem-derived"),
     originProblem: stringValue(record.originProblem, ""),
     originHackathon: stringValue(record.originHackathon, ""),
+    knowledgeBasis: stringValue(record.knowledgeBasis, "unknown from current sources"),
+    hackathonBasis: stringValue(record.hackathonBasis, "unknown from current sources"),
+    judgeBasis: stringValue(record.judgeBasis, "unknown from current sources"),
+    winnerPatternBasis: stringValue(record.winnerPatternBasis, "unknown from current sources"),
+    evidenceLinks: stringArray(record.evidenceLinks),
     targetChains: stringArray(record.targetChains),
     targetSponsors: stringArray(record.targetSponsors),
     sourceSignals: stringArray(record.sourceSignals),
@@ -339,13 +347,18 @@ function fallbackSynthesis(request: RadarRequest, sources: FetchedSource[]): Ope
         severity: "medium",
       },
     ],
-    ideas: Array.from({ length: 10 }, (_, index) => ({
+    ideas: Array.from({ length: 3 }, (_, index) => ({
       id: `idea-${index + 1}`,
       title: `Evidence-backed idea slot ${index + 1}`,
       oneLiner: "Set OPENAI_API_KEY to generate a real idea from the research corpus.",
-      ideaType: index === 9 ? "wildcard" : "problem-derived",
+      ideaType: "problem-derived",
       originProblem: "Missing model synthesis",
       originHackathon: "",
+      knowledgeBasis: "unknown from current sources",
+      hackathonBasis: "unknown from current sources",
+      judgeBasis: "unknown from current sources",
+      winnerPatternBasis: "unknown from current sources",
+      evidenceLinks: [],
       targetChains: request.focusChains.length ? request.focusChains : [chain],
       targetSponsors: [],
       sourceSignals,

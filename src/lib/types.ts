@@ -42,6 +42,11 @@ export type IdeaCard = {
   ideaType?: "problem-derived" | "wildcard";
   originProblem?: string;
   originHackathon?: string;
+  knowledgeBasis?: string;
+  hackathonBasis?: string;
+  judgeBasis?: string;
+  winnerPatternBasis?: string;
+  evidenceLinks?: string[];
   targetChains: string[];
   targetSponsors: string[];
   sourceSignals: string[];

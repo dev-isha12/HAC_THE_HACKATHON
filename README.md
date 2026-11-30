@@ -2,7 +2,7 @@
 
 A local-first Web3 hackathon idea intelligence MVP.
 
-It fetches high-signal public sources, asks GPT to extract chain problems and generate 10 ideas, then uses JEV/TypeSafe for fast structured scoring and a brutal judge council.
+It fetches high-signal public sources, asks GPT to extract chain problems and generate a 3-idea knowledge-backed shortlist, then uses JEV/TypeSafe or local heuristics for brutal scoring.
 
 ## Setup
 

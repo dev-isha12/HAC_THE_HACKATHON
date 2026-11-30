@@ -38,17 +38,17 @@ export function formatIdeaPlan(plan: IdeaPlan): string {
   if (!plan.selectedProblems.length) {
     return [
       "No mined problem clusters are available yet.",
-      "Fallback: generate 10 ideas from chain knowledge and active hackathons, but mark evidenceStrength honestly.",
+      "Fallback: generate 3 ideas from chain knowledge and active hackathons, but mark evidenceStrength honestly.",
     ].join("\n");
   }
 
   return [
     "Problem-first generation plan:",
-    "Generate exactly 10 ideas as follows:",
-    "- Ideas 1-3: solve Problem 1",
-    "- Ideas 4-6: solve Problem 2",
-    "- Ideas 7-9: solve Problem 3",
-    "- Idea 10: wildcard using a different high-signal source",
+    "Generate exactly 3 ideas as follows:",
+    "- Idea 1: solve Problem 1",
+    "- Idea 2: solve Problem 2",
+    "- Idea 3: solve Problem 3",
+    "No generic wildcard unless there are fewer than 3 mined problems.",
     "",
     ...plan.selectedProblems.map((problem, index) =>
       [

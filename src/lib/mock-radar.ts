@@ -30,15 +30,20 @@ export function createMockRadarResult(input: Partial<RadarRequest>): RadarResult
     },
   ];
 
-  const ideas: RankedIdea[] = Array.from({ length: 10 }, (_, index) => {
+  const ideas: RankedIdea[] = Array.from({ length: 3 }, (_, index) => {
     const score = 82 - index * 3;
     return {
       id: `idea-${index + 1}`,
       title: index === 0 ? "Smoke-Test Transaction Assertion Studio" : `Smoke-Test Idea ${index + 1}`,
       oneLiner: "A concise Web3 hackathon idea used to validate UI rendering without spending model tokens.",
-      ideaType: index === 9 ? "wildcard" : "problem-derived",
-      originProblem: index === 9 ? "" : "Smoke-test transaction failures are hard to debug",
-      originHackathon: index === 9 ? "" : "Smoke Hackathon",
+      ideaType: "problem-derived",
+      originProblem: "Smoke-test transaction failures are hard to debug",
+      originHackathon: "Smoke Hackathon",
+      knowledgeBasis: "Synthetic smoke-mode chain knowledge.",
+      hackathonBasis: "Synthetic smoke-mode hackathon context.",
+      judgeBasis: "unknown from current sources",
+      winnerPatternBasis: "unknown from current sources",
+      evidenceLinks: ["https://example.com/web3-builder-pain"],
       targetChains: request.focusChains,
       targetSponsors: ["Developer tooling", "Wallet infra"],
       sourceSignals: ["Smoke source: developer pain"],

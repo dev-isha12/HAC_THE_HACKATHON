@@ -122,7 +122,7 @@ export function RadarConsole() {
             </h1>
             <p className="max-w-2xl text-base leading-7 text-neutral-600 sm:text-lg dark:text-neutral-300">
               A non-agreeable Web3 hackathon idea engine. It reads high-signal sources, extracts chain problems,
-              generates 10 ideas, and brutally judges which one deserves your attention.
+              returns 3 knowledge-backed ideas, and brutally judges which one deserves your attention.
             </p>
           </div>
         </div>
@@ -207,7 +207,7 @@ export function RadarConsole() {
             disabled={isLoading}
             className="flex min-h-11 w-full items-center justify-center rounded-2xl bg-neutral-950 px-4 py-3 text-sm font-semibold text-white transition hover:bg-neutral-800 focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-neutral-50 dark:text-neutral-950 dark:hover:bg-neutral-200 dark:focus-visible:ring-neutral-200"
           >
-            {isLoading ? "Running brutal council..." : "Generate 10 ideas"}
+            {isLoading ? "Running brutal council..." : "Generate 3 ideas"}
           </button>
         </form>
 
@@ -463,7 +463,7 @@ function EmptyState() {
       </div>
       <h2 className="text-2xl font-semibold text-neutral-950 dark:text-neutral-50">Start with a brutal idea pass.</h2>
       <p className="mt-3 max-w-md text-sm leading-6 text-neutral-600 dark:text-neutral-400">
-        The first run will fetch public sources, extract problem signals, generate 10 ideas, and rank them with the judge council.
+        The first run will fetch public sources, extract problem signals, generate 3 evidence-backed ideas, and rank them with the judge council.
       </p>
     </div>
   );
@@ -506,7 +506,7 @@ function Results({ result, recommended }: { result: RadarResult; recommended: Ra
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold text-neutral-950 dark:text-neutral-50">Top 10 ideas</h2>
+        <h2 className="text-lg font-semibold text-neutral-950 dark:text-neutral-50">Knowledge-backed shortlist</h2>
         {result.ideas.map((idea, index) => (
           <IdeaRow key={idea.id} idea={idea} rank={index + 1} />
         ))}
@@ -604,6 +604,30 @@ function IdeaRow({ idea, rank }: { idea: RankedIdea; rank: number }) {
           <h4 className="mt-4 text-sm font-semibold text-neutral-950 dark:text-neutral-50">Sharper version</h4>
           <p className="mt-2 text-sm leading-6 text-neutral-700 dark:text-neutral-300">{idea.sharpenedVersion}</p>
         </div>
+        <div className="grid gap-3 rounded-2xl border border-neutral-200 p-4 dark:border-neutral-800 lg:col-span-2 md:grid-cols-2">
+          <EvidenceBlock title="Knowledge basis" value={idea.knowledgeBasis} />
+          <EvidenceBlock title="Hackathon basis" value={idea.hackathonBasis} />
+          <EvidenceBlock title="Judge basis" value={idea.judgeBasis} />
+          <EvidenceBlock title="Winner pattern" value={idea.winnerPatternBasis} />
+        </div>
+        {idea.evidenceLinks?.length ? (
+          <div className="rounded-2xl border border-neutral-200 p-4 dark:border-neutral-800 lg:col-span-2">
+            <h4 className="text-sm font-semibold text-neutral-950 dark:text-neutral-50">Evidence links</h4>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {idea.evidenceLinks.slice(0, 5).map((link) => (
+                <a
+                  key={link}
+                  href={link}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-9 items-center rounded-full border border-neutral-200 px-3 text-xs font-medium text-neutral-700 transition hover:bg-neutral-100 focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2 dark:border-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-900 dark:focus-visible:ring-neutral-200"
+                >
+                  Source
+                </a>
+              ))}
+            </div>
+          </div>
+        ) : null}
         <div className="grid gap-2 rounded-2xl border border-neutral-200 p-4 dark:border-neutral-800 lg:col-span-2 md:grid-cols-3">
           <Badge label="Crypto" value={idea.cryptoNecessity} />
           <Badge label="Sponsor" value={idea.sponsorFit} />
@@ -626,6 +650,15 @@ function IdeaList({ title, items }: { title: string; items: string[] }) {
           <li key={item}>{item}</li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+function EvidenceBlock({ title, value }: { title: string; value?: string }) {
+  return (
+    <div>
+      <h4 className="text-xs font-semibold uppercase tracking-wide text-neutral-500">{title}</h4>
+      <p className="mt-1 text-sm leading-6 text-neutral-700 dark:text-neutral-300">{value || "unknown from current sources"}</p>
     </div>
   );
 }
