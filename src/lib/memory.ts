@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { persistRadarResultToDatabase } from "./database";
 import type { RadarResult } from "./types";
 
 const MEMORY_DIR = ".judgeswarm";
@@ -22,7 +23,8 @@ type MemoryIndex = {
   }>;
 };
 
-export async function persistRadarResult(result: RadarResult): Promise<void> {
+export async function persistRadarResult(result: RadarResult): Promise<string[]> {
+  const warnings: string[] = [];
   const root = process.cwd();
   const memoryDir = path.join(root, MEMORY_DIR);
   const runsDir = path.join(memoryDir, "runs");
@@ -60,6 +62,15 @@ export async function persistRadarResult(result: RadarResult): Promise<void> {
   };
 
   await writeFile(indexPath, JSON.stringify(next, null, 2), "utf8");
+
+  try {
+    await persistRadarResultToDatabase(result);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unknown database persistence error";
+    warnings.push(`DATABASE_URL is set but Neon/Postgres persistence failed: ${message}`);
+  }
+
+  return warnings;
 }
 
 async function readMemoryIndex(indexPath: string): Promise<MemoryIndex> {

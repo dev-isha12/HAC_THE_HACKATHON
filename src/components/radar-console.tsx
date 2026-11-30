@@ -72,9 +72,12 @@ export function RadarConsole() {
         </div>
         <div className="grid content-end gap-3 rounded-3xl bg-neutral-950 p-5 text-neutral-50 dark:bg-neutral-900">
           <StatusPill label="OpenAI" active={result?.environment.hasOpenAiKey} unknown={!result} />
-          <StatusPill label="JEV / TypeSafe" active={result?.environment.hasTypesafeKey} unknown={!result} />
+          <StatusPill label="JEV / TypeSafe optional" active={result?.environment.hasTypesafeKey} unknown={!result} />
+          <StatusPill label="Neon / Postgres" active={result?.environment.hasDatabaseUrl} unknown={!result} />
+          <StatusPill label="Jina source search" active={result?.environment.jinaEnabled} unknown={!result} />
           <p className="text-sm leading-6 text-neutral-400">
-            Add keys in <code className="font-mono text-neutral-200">.env.local</code>. Without them, the app stays honest and shows placeholder/fallback warnings.
+            Add keys and optional <code className="font-mono text-neutral-200">DATABASE_URL</code> in{" "}
+            <code className="font-mono text-neutral-200">.env.local</code>. Without JEV, scoring falls back to local brutal heuristics.
           </p>
         </div>
       </section>
@@ -249,8 +252,8 @@ function Results({ result, recommended }: { result: RadarResult; recommended: Ra
 
       <section className="grid gap-3 md:grid-cols-3">
         <Metric label="Sources read" value={String(result.sources.filter((source) => source.ok).length)} />
+        <Metric label="Jina found" value={String(result.sources.filter((source) => source.discovery === "jina").length)} />
         <Metric label="Problems found" value={String(result.problems.length)} />
-        <Metric label="Run ID" value={result.runId.replace("run-", "").slice(0, 16)} small />
       </section>
 
       <section className="rounded-3xl border border-neutral-200 p-4 dark:border-neutral-800">

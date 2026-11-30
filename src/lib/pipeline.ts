@@ -1,9 +1,11 @@
 import { fetchSources } from "./fetch-sources";
+import { hasDatabaseUrl } from "./database";
 import { rankIdeasWithJev } from "./jev";
 import { persistRadarResult } from "./memory";
 import { synthesizeWithOpenAI, getOpenAiModel } from "./openai";
+import { discoverJinaSources, isJinaEnabled } from "./source-discovery";
 import { selectSources } from "./source-registry";
-import type { RadarRequest, RadarResult } from "./types";
+import type { RadarRequest, RadarResult, SourceSeed } from "./types";
 import { getJevModel } from "./jev";
 
 export async function runRadar(rawRequest: Partial<RadarRequest>): Promise<RadarResult> {
@@ -19,7 +21,13 @@ export async function runRadar(rawRequest: Partial<RadarRequest>): Promise<Radar
     warnings.push("TYPESAFE_API_KEY is missing. JEV scoring will use local heuristics, not calibrated TypeSafe decisions.");
   }
 
-  const seeds = selectSources(request.focusChains, request.customSources, request.maxSources);
+  const curatedLimit = Math.max(4, Math.ceil(request.maxSources * 0.65));
+  const curatedSeeds = selectSources(request.focusChains, request.customSources, curatedLimit);
+  const discoveredSeeds = await discoverJinaSources(request, curatedSeeds, request.maxSources - curatedSeeds.length);
+  const seeds = dedupeSources([...curatedSeeds, ...discoveredSeeds]).slice(0, request.maxSources);
+  if (isJinaEnabled() && discoveredSeeds.length === 0) {
+    warnings.push("Jina search found no extra sources this run. Seeded and custom sources were still used.");
+  }
   const sources = await fetchSources(seeds);
   const readableCount = sources.filter((source) => source.ok && source.text.length > 400).length;
   if (readableCount < 3) warnings.push("Fewer than 3 sources were readable. Add custom URLs or retry with MCP/search later.");
@@ -38,6 +46,8 @@ export async function runRadar(rawRequest: Partial<RadarRequest>): Promise<Radar
     environment: {
       hasOpenAiKey: Boolean(process.env.AZURE_OPENAI_API_KEY || process.env.OPENAI_API_KEY),
       hasTypesafeKey: Boolean(process.env.TYPESAFE_API_KEY),
+      hasDatabaseUrl: hasDatabaseUrl(),
+      jinaEnabled: isJinaEnabled(),
     },
     inputs: request,
     sources,
@@ -48,7 +58,7 @@ export async function runRadar(rawRequest: Partial<RadarRequest>): Promise<Radar
     warnings,
   };
 
-  await persistRadarResult(result);
+  result.warnings.push(...(await persistRadarResult(result)));
   return result;
 }
 
@@ -84,4 +94,26 @@ function clampInteger(value: unknown, min: number, max: number, fallback: number
   const number = typeof value === "number" ? value : Number(value);
   if (!Number.isFinite(number)) return fallback;
   return Math.max(min, Math.min(max, Math.round(number)));
+}
+
+function dedupeSources(sources: SourceSeed[]): SourceSeed[] {
+  const seen = new Set<string>();
+  const deduped: SourceSeed[] = [];
+  for (const source of sources) {
+    const key = normalizeUrl(source.url) || source.url;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    deduped.push(source);
+  }
+  return deduped;
+}
+
+function normalizeUrl(url: string): string {
+  try {
+    const parsed = new URL(url);
+    parsed.hash = "";
+    return parsed.toString().replace(/\/$/, "");
+  } catch {
+    return "";
+  }
 }

@@ -17,7 +17,12 @@ Edit `.env.local`:
 AZURE_OPENAI_API_KEY="..."
 AZURE_OPENAI_BASE_URL="https://neatlogs-projects.openai.azure.com/openai/v1"
 AZURE_OPENAI_MODEL="gpt-5.5"
-TYPESAFE_API_KEY="..."
+
+# Optional for now. Without this, JudgeSwarm uses local brutal scoring heuristics.
+TYPESAFE_API_KEY=""
+
+# Optional Neon/Postgres memory.
+DATABASE_URL="..."
 ```
 
 Then run:
@@ -33,7 +38,11 @@ Open the local URL from the terminal.
 - Curated source registry for ETHGlobal, Devpost, DoraHacks, Ethereum, Solana, Base, Monad, Chainlink, Circle, Wormhole, GitHub, and Ethereum Magicians.
 - Custom source input for hackathon URLs, blogs, docs, or winner posts.
 - GPT synthesis into chain problems and 10 project ideas.
-- JEV scoring for problem reality, crypto necessity, novelty, sponsor fit, judge risk, kill probability, and verdict.
+- JEV scoring when `TYPESAFE_API_KEY` is available.
+- Local brutal heuristic scoring when JEV is not available.
+- Keyless Jina Search for extra source discovery.
+- Jina Reader fallback when normal page fetches are blocked or too thin.
+- Optional Neon/Postgres persistence through `DATABASE_URL`.
 - Brutal idea cards with “why it can win” and “why it should not win.”
 - Local run memory in `.judgeswarm/`.
 
@@ -43,7 +52,25 @@ Open the local URL from the terminal.
 - Source fetching is basic HTML/text extraction, not a full crawler.
 - X/Twitter, Reddit, YouTube transcripts, and Colosseum Copilot are not wired yet.
 - If `AZURE_OPENAI_API_KEY` or `OPENAI_API_KEY` is missing, ideas are placeholders.
-- If `TYPESAFE_API_KEY` is missing, scoring uses local heuristics instead of JEV.
+- If `TYPESAFE_API_KEY` is missing, scoring uses local heuristics instead of JEV. This is expected for now.
+
+## Neon setup
+
+Add your Neon pooled connection string:
+
+```bash
+DATABASE_URL="postgresql://..."
+DATABASE_SSL="true"
+```
+
+The app creates these tables automatically on the first successful run:
+
+- `radar_runs`
+- `radar_sources`
+- `radar_problems`
+- `radar_ideas`
+
+If Neon fails, the run still completes and saves locally to `.judgeswarm/`.
 
 ## Phase 2 MCPs to add later
 

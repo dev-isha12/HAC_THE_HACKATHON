@@ -14,6 +14,7 @@ export type SourceSeed = {
   chains: string[];
   topics: string[];
   weight: number;
+  discovery?: "seed" | "custom" | "jina";
 };
 
 export type FetchedSource = SourceSeed & {
@@ -103,6 +104,8 @@ export type RadarResult = {
   environment: {
     hasOpenAiKey: boolean;
     hasTypesafeKey: boolean;
+    hasDatabaseUrl: boolean;
+    jinaEnabled: boolean;
   };
   inputs: RadarRequest;
   sources: FetchedSource[];

@@ -30,7 +30,16 @@ async function fetchOneSource(seed: SourceSeed): Promise<FetchedSource> {
 
     const contentType = response.headers.get("content-type") ?? undefined;
     const raw = await response.text();
-    const text = normalizeSourceText(raw, contentType).slice(0, MAX_SOURCE_CHARS);
+    let text = normalizeSourceText(raw, contentType).slice(0, MAX_SOURCE_CHARS);
+    let error = response.ok ? undefined : `HTTP ${response.status}`;
+
+    if (shouldTryJinaReader(response.ok, text)) {
+      const jinaText = await fetchWithJinaReader(seed.url);
+      if (jinaText.length > text.length) {
+        text = jinaText.slice(0, MAX_SOURCE_CHARS);
+        error = response.ok ? undefined : `Direct fetch failed (${response.status}); read through Jina Reader`;
+      }
+    }
 
     return {
       ...seed,
@@ -39,9 +48,21 @@ async function fetchOneSource(seed: SourceSeed): Promise<FetchedSource> {
       status: response.status,
       contentType,
       text,
-      error: response.ok ? undefined : `HTTP ${response.status}`,
+      error,
     };
   } catch (error) {
+    const jinaText = await fetchWithJinaReader(seed.url);
+    if (jinaText) {
+      return {
+        ...seed,
+        fetchedAt,
+        ok: true,
+        contentType: "text/markdown; source=jina-reader",
+        text: jinaText.slice(0, MAX_SOURCE_CHARS),
+        error: "Direct fetch failed; read through Jina Reader",
+      };
+    }
+
     return {
       ...seed,
       fetchedAt,
@@ -49,6 +70,28 @@ async function fetchOneSource(seed: SourceSeed): Promise<FetchedSource> {
       text: "",
       error: error instanceof Error ? error.message : "Unknown fetch error",
     };
+  }
+}
+
+function shouldTryJinaReader(ok: boolean, text: string): boolean {
+  return !ok || text.length < 900 || /enable javascript|access denied|just a moment|sign in/i.test(text);
+}
+
+async function fetchWithJinaReader(url: string): Promise<string> {
+  if (process.env.ENABLE_JINA_READER === "false") return "";
+  try {
+    const response = await fetch(`https://r.jina.ai/${url}`, {
+      signal: AbortSignal.timeout(14_000),
+      headers: {
+        Accept: "text/plain, text/markdown",
+        "User-Agent": "JudgeSwarmRadar/0.2 (+local research agent)",
+      },
+    });
+    if (!response.ok) return "";
+    const text = await response.text();
+    return normalizeSourceText(text, response.headers.get("content-type") ?? undefined);
+  } catch {
+    return "";
   }
 }
 
