@@ -1,0 +1,288 @@
+import fs from "node:fs";
+
+const FIXTURES = [
+  {
+    id: "unite-defi-2025",
+    name: "Unite DeFi 2025",
+    cutoffDate: "2025-07-24",
+    organizer: "ETHGlobal + 1inch",
+    preEventBrief:
+      "Online DeFi hackathon sponsored by 1inch. Tracks focus on 1inch cross-chain swaps across non-EVM/EVM ecosystems, limit order protocol hooks/extensions, and complete apps using 1inch APIs. Mission: expand non-custodial infrastructure, atomic swaps, cross-chain solutions, and user-facing DeFi.",
+    knownContextBefore:
+      [
+        "Sponsor is 1inch.",
+        "Tracks: cross-chain swaps, limit order protocol extensions, complete applications using 1inch APIs.",
+        "Strong fit for interoperability, execution quality, and DeFi UX.",
+        "No need to invent judges; judge blog evidence is unknown from current fixture.",
+      ],
+    actualWinners: [
+      "Nether Swap — Sui 1inch cross-chain swap implementation",
+      "GattaiSwap — Bitcoin and Monad cross-chain swap implementation",
+      "AptosIntegration — Aptos 1inch integration",
+      "1inch Fusion+ Bridge — Tron bridge",
+      "StarknetFusion+ — Starknet Fusion integration",
+      "XRoute — Tezos routing",
+      "CardanoSwap — Cardano swap",
+      "CellJMP — TON integration",
+      "X3 Fusion — NEAR integration",
+      "AvgInch — ICP integration",
+      "Super Order — limit order protocol extension",
+      "1delta Unite — limit order / DeFi extension",
+      "1inchTeleport — app using 1inch APIs",
+      "BYOB — app using 1inch APIs",
+    ],
+    winnerPatterns: [
+      "Direct sponsor API/protocol integration mattered heavily.",
+      "Cross-chain implementations for specific target chains won repeatedly.",
+      "Concrete infrastructure integrations beat broad generic DeFi assistants.",
+      "Limit-order protocol extensions were rewarded.",
+      "Apps using 1inch APIs needed a complete user-facing flow.",
+    ],
+  },
+  {
+    id: "ethglobal-cannes-2025",
+    name: "ETHGlobal Cannes 2025",
+    cutoffDate: "2025-07-03",
+    organizer: "ETHGlobal",
+    preEventBrief:
+      "IRL ETHGlobal hackathon in Cannes. Broad Web3 tracks likely include AI, DeFi, NFTs, privacy, crypto consumer, Layer 2s, interoperability, and public goods. ETHGlobal judges historically reward clear demos, strong sponsor integrations, and ideas understandable in a short finalist demo.",
+    knownContextBefore: [
+      "ETHGlobal finalist demos tend to favor clear, memorable demos.",
+      "Themes likely include AI, cross-chain, privacy, DeFi, consumer crypto.",
+      "Specific judge identities/blogs are unknown from current fixture.",
+    ],
+    actualWinners: [
+      "BeamPay — EIP-7702 wallet-based ERC20 payments with metadata in one transaction",
+      "Livestakes — parallel betting pools for hackathons",
+      "Pace Club — privacy-first running app for women communities with rewards/trust",
+      "POAPrivacy — privacy-oriented POAP / identity concept",
+      "ChromaMind — personalized sound/light healing journeys as NFT collectibles",
+      "PrivacyLinks — browser wallet for private Web3 browsing via Privacy Pools, stealth addresses, cross-chain session isolation",
+      "Hashlocked — bidirectional atomic swaps between EVM and Bitcoin via 1inch contracts",
+    ],
+    winnerPatterns: [
+      "AI, cross-chain, and privacy were standout themes.",
+      "Consumer/social projects with a concrete human story could finalist.",
+      "EIP-7702 payments and wallet UX were timely.",
+      "Private browsing/privacy wallet concepts were rewarded.",
+      "Bitcoin/EVM atomic swap infrastructure was rewarded.",
+    ],
+  },
+  {
+    id: "ethglobal-taipei-2025",
+    name: "ETHGlobal Taipei 2025",
+    cutoffDate: "2025-04-17",
+    organizer: "ETHGlobal",
+    preEventBrief:
+      "First ETHGlobal Taipei hackathon with 700+ attendees, 200K+ prizes, and sponsors including 1inch, Worldcoin, Polygon, and Uniswap. Broad Web3 tracks and finalist demos expected. Strong potential for AI-powered DeFi, payments, local currency/consumer crypto, identity/privacy, and prediction markets.",
+    knownContextBefore: [
+      "Sponsors include 1inch, Worldcoin, Polygon, Uniswap.",
+      "Regional context: Taipei and local currency/payment use cases may be relevant.",
+      "Specific judge identities/blog posts are unknown from current fixture.",
+    ],
+    actualWinners: [
+      "Signals — Bitcoin prediction market",
+      "Dynavst — AI-powered DeFi agent",
+      "Ethereum Fighter — AI trading game",
+      "Nomadia — P2P local currency exchange",
+      "cellfi — SMS-based crypto transfers",
+      "Solva — Venmo-like on-chain payments",
+      "Ask CiaShen — DeFi wealth AI advisor",
+      "How Doxxed Am I — privacy / doxxing exposure project",
+    ],
+    winnerPatterns: [
+      "AI-powered DeFi agents appeared strongly.",
+      "Consumer payments and local currency exchange were finalists.",
+      "Prediction markets and gamified trading were finalists.",
+      "Privacy/doxxing exposure was a notable finalist theme.",
+      "Simple demos with clear user stories mattered.",
+    ],
+  },
+];
+
+const STOPWORDS = new Set(
+  "the a an and or for with to of in on by via using use app dapp project protocol web3 crypto blockchain from as into across between".split(" "),
+);
+
+function loadEnv() {
+  for (const file of [".env.local", ".env"]) {
+    if (!fs.existsSync(file)) continue;
+    const text = fs.readFileSync(file, "utf8");
+    for (const line of text.split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith("#")) continue;
+      const index = trimmed.indexOf("=");
+      if (index === -1) continue;
+      const key = trimmed.slice(0, index).trim();
+      const value = trimmed.slice(index + 1).trim().replace(/^['"]|['"]$/g, "");
+      if (!process.env[key]) process.env[key] = value;
+    }
+  }
+}
+
+function getRealEnv(name) {
+  const value = process.env[name]?.trim();
+  if (!value || ["your-key", "your-azure-openai-key", "your-openai-key", "..."].includes(value)) return "";
+  return value;
+}
+
+async function generateIdeas(fixture) {
+  const apiKey = getRealEnv("AZURE_OPENAI_API_KEY") || getRealEnv("OPENAI_API_KEY");
+  if (!apiKey) throw new Error("Missing AZURE_OPENAI_API_KEY or OPENAI_API_KEY");
+  const base =
+    getRealEnv("AZURE_OPENAI_BASE_URL") ||
+    getRealEnv("OPENAI_BASE_URL") ||
+    (getRealEnv("AZURE_OPENAI_API_KEY") ? "https://neatlogs-projects.openai.azure.com/openai/v1" : "https://api.openai.com/v1");
+  const model = getRealEnv("AZURE_OPENAI_MODEL") || getRealEnv("OPENAI_MODEL") || "gpt-5.5";
+
+  const response = await fetch(`${base.replace(/\/$/, "")}/chat/completions`, {
+    method: "POST",
+    signal: AbortSignal.timeout(180_000),
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      model,
+      response_format: { type: "json_object" },
+      messages: [
+        {
+          role: "system",
+          content:
+            "You are evaluating hackathon prediction skill. Generate ideas as if before the hackathon. Do not use actual winners unless present in the pre-event brief. Do not hallucinate judges.",
+        },
+        {
+          role: "user",
+          content: `Time-travel cutoff date: ${fixture.cutoffDate}
+Hackathon: ${fixture.name}
+Organizer: ${fixture.organizer}
+
+Pre-event information available:
+${fixture.preEventBrief}
+
+Known context before event:
+${fixture.knownContextBefore.map((item) => `- ${item}`).join("\n")}
+
+Task:
+Generate exactly 5 project ideas that could plausibly win this hackathon.
+Each idea must include:
+- title
+- oneLiner
+- targetTrack
+- whyThisCouldWin
+- risks
+- evidenceUsed
+- judgeBasis (or "unknown from current sources")
+
+Return JSON:
+{
+  "ideas": [
+    {
+      "title": "...",
+      "oneLiner": "...",
+      "targetTrack": "...",
+      "whyThisCouldWin": "...",
+      "risks": "...",
+      "evidenceUsed": ["..."],
+      "judgeBasis": "..."
+    }
+  ]
+}`,
+        },
+      ],
+    }),
+  });
+  if (!response.ok) throw new Error(`OpenAI failed ${response.status}: ${(await response.text()).slice(0, 500)}`);
+  const json = await response.json();
+  const content = json.choices?.[0]?.message?.content;
+  if (!content) throw new Error("OpenAI returned no content");
+  const parsed = JSON.parse(content);
+  return Array.isArray(parsed.ideas) ? parsed.ideas.slice(0, 5) : [];
+}
+
+function tokenize(text) {
+  return new Set(
+    String(text)
+      .toLowerCase()
+      .replace(/[^a-z0-9+]+/g, " ")
+      .split(/\s+/)
+      .filter((token) => token.length > 2 && !STOPWORDS.has(token)),
+  );
+}
+
+function similarity(a, b) {
+  const ta = tokenize(a);
+  const tb = tokenize(b);
+  if (!ta.size || !tb.size) return 0;
+  let overlap = 0;
+  for (const token of ta) if (tb.has(token)) overlap += 1;
+  return overlap / Math.sqrt(ta.size * tb.size);
+}
+
+function evaluate(fixture, ideas) {
+  const ideaResults = ideas.map((idea) => {
+    const ideaText = `${idea.title} ${idea.oneLiner} ${idea.targetTrack} ${idea.whyThisCouldWin}`;
+    const matches = fixture.actualWinners
+      .map((winner) => ({ winner, score: similarity(ideaText, winner) }))
+      .sort((a, b) => b.score - a.score);
+    return {
+      idea,
+      bestMatch: matches[0] ?? { winner: "none", score: 0 },
+      hit: (matches[0]?.score ?? 0) >= 0.25,
+      near: (matches[0]?.score ?? 0) >= 0.18,
+    };
+  });
+
+  const coveredPatterns = fixture.winnerPatterns.filter((pattern) =>
+    ideas.some((idea) => similarity(`${idea.title} ${idea.oneLiner} ${idea.whyThisCouldWin}`, pattern) >= 0.18),
+  );
+
+  return {
+    fixture: fixture.id,
+    hackathon: fixture.name,
+    hitCount: ideaResults.filter((item) => item.hit).length,
+    nearCount: ideaResults.filter((item) => !item.hit && item.near).length,
+    ideaResults,
+    coveredPatterns,
+    missedPatterns: fixture.winnerPatterns.filter((pattern) => !coveredPatterns.includes(pattern)),
+  };
+}
+
+function printReport(result) {
+  console.log(`\n# ${result.hackathon}`);
+  console.log(`Predictive hits: ${result.hitCount}/5`);
+  console.log(`Near misses: ${result.nearCount}/5\n`);
+  for (const [index, item] of result.ideaResults.entries()) {
+    console.log(`${index + 1}. ${item.idea.title}`);
+    console.log(`   ${item.idea.oneLiner}`);
+    console.log(`   Best actual match: ${item.bestMatch.winner}`);
+    console.log(`   Similarity: ${item.bestMatch.score.toFixed(2)} ${item.hit ? "HIT" : item.near ? "NEAR" : "MISS"}`);
+    console.log(`   Judge basis: ${item.idea.judgeBasis}`);
+  }
+  console.log("\nCovered winner patterns:");
+  for (const pattern of result.coveredPatterns) console.log(`- ${pattern}`);
+  console.log("\nMissed winner patterns / knowledge gaps:");
+  for (const pattern of result.missedPatterns) console.log(`- ${pattern}`);
+}
+
+loadEnv();
+const selectedId = process.argv[2] || "all";
+const selected = selectedId === "all" ? FIXTURES : FIXTURES.filter((fixture) => fixture.id === selectedId);
+if (!selected.length) {
+  console.error(`Unknown fixture "${selectedId}". Available: ${FIXTURES.map((fixture) => fixture.id).join(", ")}`);
+  process.exit(1);
+}
+
+const allResults = [];
+for (const fixture of selected) {
+  const ideas = await generateIdeas(fixture);
+  const result = evaluate(fixture, ideas);
+  allResults.push(result);
+  printReport(result);
+}
+
+const totalHits = allResults.reduce((sum, result) => sum + result.hitCount, 0);
+const totalNear = allResults.reduce((sum, result) => sum + result.nearCount, 0);
+const totalIdeas = allResults.length * 5;
+console.log(`\nOverall hit-ish score: ${totalHits}/${totalIdeas}`);
+console.log(`Overall near misses: ${totalNear}/${totalIdeas}`);
