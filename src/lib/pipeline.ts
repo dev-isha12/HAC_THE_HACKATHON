@@ -1,5 +1,6 @@
-import { fetchSources } from "./fetch-sources";
-import { hasDatabaseUrl } from "./database";
+import { fetchSources, isJinaReaderEnabled } from "./fetch-sources";
+import { getRadarMemoryContext, hasDatabaseUrl } from "./database";
+import { hasRealEnv } from "./env";
 import { rankIdeasWithJev } from "./jev";
 import { persistRadarResult } from "./memory";
 import { synthesizeWithOpenAI, getOpenAiModel } from "./openai";
@@ -14,14 +15,14 @@ export async function runRadar(rawRequest: Partial<RadarRequest>): Promise<Radar
   const request = normalizeRequest(rawRequest);
   const warnings: string[] = [];
 
-  if (!process.env.AZURE_OPENAI_API_KEY && !process.env.OPENAI_API_KEY) {
+  if (!hasRealEnv("AZURE_OPENAI_API_KEY") && !hasRealEnv("OPENAI_API_KEY")) {
     warnings.push("AZURE_OPENAI_API_KEY or OPENAI_API_KEY is missing. Idea generation will use placeholders, not real synthesis.");
   }
-  if (!process.env.TYPESAFE_API_KEY) {
-    warnings.push("TYPESAFE_API_KEY is missing. JEV scoring will use local heuristics, not calibrated TypeSafe decisions.");
+  if (process.env.ENABLE_JINA_SEARCH !== "false" && !hasRealEnv("JINA_API_KEY")) {
+    warnings.push("Jina Search requires JINA_API_KEY now, so search expansion was skipped. Jina Reader fallback still works.");
   }
 
-  const curatedLimit = Math.max(4, Math.ceil(request.maxSources * 0.65));
+  const curatedLimit = Math.max(5, Math.ceil(request.maxSources * 0.5));
   const curatedSeeds = selectSources(request.focusChains, request.customSources, curatedLimit);
   const discoveredSeeds = await discoverJinaSources(request, curatedSeeds, request.maxSources - curatedSeeds.length);
   const seeds = dedupeSources([...curatedSeeds, ...discoveredSeeds]).slice(0, request.maxSources);
@@ -29,10 +30,11 @@ export async function runRadar(rawRequest: Partial<RadarRequest>): Promise<Radar
     warnings.push("Jina search found no extra sources this run. Seeded and custom sources were still used.");
   }
   const sources = await fetchSources(seeds);
-  const readableCount = sources.filter((source) => source.ok && source.text.length > 400).length;
+  const readableCount = sources.filter((source) => isReadableSourceText(source.text)).length;
   if (readableCount < 3) warnings.push("Fewer than 3 sources were readable. Add custom URLs or retry with MCP/search later.");
 
-  const synthesis = await synthesizeWithOpenAI(request, sources);
+  const memory = await getRadarMemoryContext(request.focusChains);
+  const synthesis = await synthesizeWithOpenAI(request, sources, memory);
   const ideas = await rankIdeasWithJev(synthesis.ideas);
   const recommended = ideas.find((idea) => idea.verdict === "build") ?? ideas[0] ?? null;
 
@@ -44,10 +46,11 @@ export async function runRadar(rawRequest: Partial<RadarRequest>): Promise<Radar
       jev: getJevModel(),
     },
     environment: {
-      hasOpenAiKey: Boolean(process.env.AZURE_OPENAI_API_KEY || process.env.OPENAI_API_KEY),
-      hasTypesafeKey: Boolean(process.env.TYPESAFE_API_KEY),
+      hasOpenAiKey: hasRealEnv("AZURE_OPENAI_API_KEY") || hasRealEnv("OPENAI_API_KEY"),
+      hasTypesafeKey: hasRealEnv("TYPESAFE_API_KEY"),
       hasDatabaseUrl: hasDatabaseUrl(),
-      jinaEnabled: isJinaEnabled(),
+      jinaEnabled: isJinaEnabled() || isJinaReaderEnabled(),
+      judgeMode: hasRealEnv("TYPESAFE_API_KEY") ? "jev" : "local",
     },
     inputs: request,
     sources,
@@ -68,7 +71,7 @@ function normalizeRequest(raw: Partial<RadarRequest>): RadarRequest {
     hackathonContext: normalizeText(raw.hackathonContext, "Find active online Web3 hackathon ideas with strong sponsor or ecosystem fit."),
     focusChains: normalizeStringArray(raw.focusChains).slice(0, 8),
     customSources: normalizeStringArray(raw.customSources).filter(isLikelyUrl).slice(0, 8),
-    maxSources: clampInteger(raw.maxSources, 6, 16, 10),
+    maxSources: clampInteger(raw.maxSources, 8, 30, 18),
   };
 }
 
@@ -116,4 +119,10 @@ function normalizeUrl(url: string): string {
   } catch {
     return "";
   }
+}
+
+function isReadableSourceText(text: string): boolean {
+  if (text.length < 900) return false;
+  if (/just a moment|security checkpoint|access denied|enable javascript|too many requests/i.test(text.slice(0, 1_200))) return false;
+  return true;
 }

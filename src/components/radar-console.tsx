@@ -1,7 +1,7 @@
 "use client";
 
-import { FormEvent, ReactNode, useMemo, useState } from "react";
-import type { RadarResult, RankedIdea } from "@/lib/types";
+import { FormEvent, ReactNode, useEffect, useMemo, useState } from "react";
+import type { RadarResult, RankedIdea, RecentRun } from "@/lib/types";
 
 const DEFAULT_CHAINS = "Solana, Ethereum, Base, Monad";
 
@@ -14,8 +14,9 @@ export function RadarConsole() {
   );
   const [focusChains, setFocusChains] = useState(DEFAULT_CHAINS);
   const [customSources, setCustomSources] = useState("");
-  const [maxSources, setMaxSources] = useState(10);
+  const [maxSources, setMaxSources] = useState(18);
   const [result, setResult] = useState<RadarResult | null>(null);
+  const [recentRuns, setRecentRuns] = useState<RecentRun[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -23,6 +24,20 @@ export function RadarConsole() {
     if (!result) return null;
     return result.ideas.find((idea) => idea.id === result.recommendedIdeaId) ?? result.ideas[0] ?? null;
   }, [result]);
+
+  useEffect(() => {
+    void loadRecentRuns();
+  }, []);
+
+  async function loadRecentRuns() {
+    try {
+      const response = await fetch("/api/runs");
+      const json = await response.json();
+      if (response.ok) setRecentRuns((json.runs ?? []) as RecentRun[]);
+    } catch {
+      setRecentRuns([]);
+    }
+  }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -40,12 +55,14 @@ export function RadarConsole() {
           focusChains: splitLinesOrCommas(focusChains),
           customSources: splitLinesOrCommas(customSources),
           maxSources,
+          smokeMode: typeof window !== "undefined" && window.localStorage.getItem("judgeswarm-smoke") === "1",
         }),
       });
 
       const json = await response.json();
       if (!response.ok) throw new Error(json.error ?? "Radar run failed");
       setResult(json as RadarResult);
+      await loadRecentRuns();
     } catch (runError) {
       setError(runError instanceof Error ? runError.message : "Unknown error");
     } finally {
@@ -58,7 +75,7 @@ export function RadarConsole() {
       <section className="grid gap-6 rounded-[2rem] border border-neutral-200 bg-white p-6 shadow-sm sm:p-8 lg:grid-cols-[1.1fr_0.9fr] dark:border-neutral-800 dark:bg-neutral-950">
         <div className="space-y-5">
           <div className="inline-flex rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1 text-xs font-medium text-neutral-700 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300">
-            Phase 1 · GPT + JEV · local memory
+            Phase 1 · GPT + Jina + Neon · local brutal judge
           </div>
           <div className="space-y-4">
             <h1 className="max-w-4xl text-4xl font-semibold tracking-tight text-neutral-950 sm:text-6xl dark:text-neutral-50">
@@ -72,12 +89,17 @@ export function RadarConsole() {
         </div>
         <div className="grid content-end gap-3 rounded-3xl bg-neutral-950 p-5 text-neutral-50 dark:bg-neutral-900">
           <StatusPill label="OpenAI" active={result?.environment.hasOpenAiKey} unknown={!result} />
-          <StatusPill label="JEV / TypeSafe optional" active={result?.environment.hasTypesafeKey} unknown={!result} />
+          <StatusPill
+            label="Judge engine"
+            active={Boolean(result)}
+            unknown={!result}
+            value={result?.environment.judgeMode === "jev" ? "JEV" : "local"}
+          />
           <StatusPill label="Neon / Postgres" active={result?.environment.hasDatabaseUrl} unknown={!result} />
           <StatusPill label="Jina source search" active={result?.environment.jinaEnabled} unknown={!result} />
           <p className="text-sm leading-6 text-neutral-400">
             Add keys and optional <code className="font-mono text-neutral-200">DATABASE_URL</code> in{" "}
-            <code className="font-mono text-neutral-200">.env.local</code>. Without JEV, scoring falls back to local brutal heuristics.
+            <code className="font-mono text-neutral-200">.env.local</code>. TypeSafe/JEV is optional; local brutal scoring is the default.
           </p>
         </div>
       </section>
@@ -129,12 +151,12 @@ export function RadarConsole() {
             />
           </Field>
 
-          <Field label="Max sources" htmlFor="max-sources" hint="Keep this small until you add search MCPs.">
+          <Field label="Max sources" htmlFor="max-sources" hint="Higher reads more Jina + seeded sources, but runs slower.">
             <input
               id="max-sources"
               type="number"
-              min={6}
-              max={16}
+              min={8}
+              max={30}
               value={maxSources}
               onChange={(event) => setMaxSources(Number(event.target.value))}
               className="h-11 w-full rounded-2xl border border-neutral-200 bg-white px-4 font-mono text-sm tabular-nums text-neutral-950 outline-none transition focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-50 dark:focus-visible:ring-neutral-200"
@@ -157,6 +179,8 @@ export function RadarConsole() {
           {!isLoading && !error && result ? <Results result={result} recommended={recommended} /> : null}
         </div>
       </section>
+
+      <RecentRuns runs={recentRuns} />
     </div>
   );
 }
@@ -183,12 +207,56 @@ function Field({
   );
 }
 
-function StatusPill({ label, active, unknown }: { label: string; active?: boolean; unknown: boolean }) {
-  const text = unknown ? "unknown until run" : active ? "configured" : "missing";
+function StatusPill({ label, active, unknown, value }: { label: string; active?: boolean; unknown: boolean; value?: string }) {
+  const text = unknown ? "unknown until run" : value ?? (active ? "configured" : "missing");
   return (
     <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
       <span className="text-sm font-medium">{label}</span>
       <span className="font-mono text-xs tabular-nums text-neutral-300">{text}</span>
+    </div>
+  );
+}
+
+function RecentRuns({ runs }: { runs: RecentRun[] }) {
+  if (!runs.length) return null;
+
+  return (
+    <section className="rounded-3xl border border-neutral-200 bg-white p-5 shadow-sm dark:border-neutral-800 dark:bg-neutral-950">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold text-neutral-950 dark:text-neutral-50">Recent memory</h2>
+          <p className="mt-1 text-sm leading-6 text-neutral-600 dark:text-neutral-400">
+            Stored runs from Neon. This is the start of the agent’s rejected/accepted idea memory.
+          </p>
+        </div>
+        <span className="rounded-full bg-neutral-100 px-3 py-1 text-xs font-medium text-neutral-600 dark:bg-neutral-900 dark:text-neutral-300">
+          {runs.length} saved
+        </span>
+      </div>
+      <div className="mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-4">
+        {runs.map((run) => (
+          <article key={run.runId} className="rounded-2xl border border-neutral-200 p-4 dark:border-neutral-800">
+            <p className="font-mono text-xs text-neutral-500 tabular-nums">{formatShortDate(run.createdAt)}</p>
+            <h3 className="mt-2 line-clamp-2 min-h-10 text-sm font-semibold text-neutral-950 dark:text-neutral-50">
+              {run.recommendedIdeaTitle ?? "No recommendation saved"}
+            </h3>
+            <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+              <MiniMetric label="score" value={run.topScore === null ? "--" : formatScore(run.topScore)} />
+              <MiniMetric label="src" value={String(run.sourceCount)} />
+              <MiniMetric label="jina" value={String(run.jinaSourceCount)} />
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function MiniMetric({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-xl bg-neutral-100 px-2 py-2 dark:bg-neutral-900">
+      <p className="font-mono text-sm font-semibold tabular-nums text-neutral-950 dark:text-neutral-50">{value}</p>
+      <p className="mt-0.5 text-[10px] uppercase tracking-wide text-neutral-500">{label}</p>
     </div>
   );
 }
@@ -412,4 +480,15 @@ function formatScore(value: number): string {
   if (!Number.isFinite(value)) return "--";
   const normalized = Math.round(Math.max(0, Math.min(100, value)));
   return new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(normalized);
+}
+
+function formatShortDate(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "--";
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
 }

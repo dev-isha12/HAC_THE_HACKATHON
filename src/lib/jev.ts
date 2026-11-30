@@ -1,9 +1,10 @@
 import type { IdeaCard, JevScore, JudgePersonaScore, RankedIdea } from "./types";
+import { getRealEnv } from "./env";
 
 const TYPESAFE_URL = "https://api.typesafe.ai/v1/systemone";
 
 export function getJevModel(): string {
-  return process.env.TYPESAFE_MODEL?.trim() || "jev-latest";
+  return getRealEnv("TYPESAFE_MODEL") || "jev-latest";
 }
 
 export async function rankIdeasWithJev(ideas: IdeaCard[]): Promise<RankedIdea[]> {
@@ -12,7 +13,7 @@ export async function rankIdeasWithJev(ideas: IdeaCard[]): Promise<RankedIdea[]>
 }
 
 async function scoreIdea(idea: IdeaCard): Promise<RankedIdea> {
-  const jev = process.env.TYPESAFE_API_KEY ? await scoreWithJevApi(idea) : fallbackJevScore(idea);
+  const jev = getRealEnv("TYPESAFE_API_KEY") ? await scoreWithJevApi(idea) : fallbackJevScore(idea);
   const score = computeWinScore(jev);
   return {
     ...idea,
@@ -25,12 +26,15 @@ async function scoreIdea(idea: IdeaCard): Promise<RankedIdea> {
 }
 
 async function scoreWithJevApi(idea: IdeaCard): Promise<JevScore> {
+  const apiKey = getRealEnv("TYPESAFE_API_KEY");
+  if (!apiKey) return fallbackJevScore(idea);
+
   try {
     const response = await fetch(TYPESAFE_URL, {
       method: "POST",
       signal: AbortSignal.timeout(30_000),
       headers: {
-        Authorization: `Bearer ${process.env.TYPESAFE_API_KEY}`,
+        Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({

@@ -83,6 +83,51 @@ opencode mcp add context7 --url https://mcp.context7.com/mcp
 
 Then run `/mcps` in OpenCode and sign in if required.
 
+## Knowledge refresh
+
+The app can maintain a chain-specific knowledge DB for:
+
+- Ethereum
+- Solana
+- Base
+- Monad
+
+Manual weekly refresh:
+
+```bash
+curl -X POST http://localhost:3000/api/knowledge/refresh \
+  -H "Content-Type: application/json" \
+  -d '{"mode":"weekly"}'
+```
+
+Backfill up to the last year:
+
+```bash
+curl -X POST http://localhost:3000/api/knowledge/refresh \
+  -H "Content-Type: application/json" \
+  -d '{"mode":"backfill"}'
+```
+
+Production weekly cron is configured in `vercel.json`:
+
+```text
+0 8 * * 1
+```
+
+If `CRON_SECRET` is set, call cron/manual refresh routes with:
+
+```bash
+Authorization: Bearer $CRON_SECRET
+```
+
+Knowledge stats:
+
+```bash
+curl http://localhost:3000/api/knowledge/stats
+```
+
+See `docs/realtime-intelligence.md` for the open-source real-time monitoring plan and safety rules.
+
 ## Core rule
 
 JudgeSwarm should not be agreeable. If an idea is generic, fake-crypto, crowded, or unsupported, it should say so.

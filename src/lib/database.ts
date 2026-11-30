@@ -1,15 +1,16 @@
 import { Pool } from "pg";
-import type { RadarResult } from "./types";
+import { getRealEnv } from "./env";
+import type { KnowledgeItem, RadarMemoryContext, RadarResult, RecentRun } from "./types";
 
 let pool: Pool | null = null;
 let schemaReady = false;
 
 export function hasDatabaseUrl(): boolean {
-  return Boolean(process.env.DATABASE_URL?.trim());
+  return Boolean(getRealEnv("DATABASE_URL"));
 }
 
 function getPool(): Pool | null {
-  const connectionString = process.env.DATABASE_URL?.trim();
+  const connectionString = getRealEnv("DATABASE_URL");
   if (!connectionString) return null;
   if (!pool) {
     pool = new Pool({
@@ -168,6 +169,268 @@ export async function persistRadarResultToDatabase(result: RadarResult): Promise
   }
 }
 
+export async function listRecentRuns(limit = 8): Promise<RecentRun[]> {
+  const db = getPool();
+  if (!db) return [];
+
+  await ensureSchema(db);
+
+  const result = await db.query<{
+    run_id: string;
+    created_at: Date;
+    recommended_idea_id: string | null;
+    recommended_idea_title: string | null;
+    top_score: number | null;
+    source_count: string;
+    jina_source_count: string;
+    idea_count: string;
+  }>(
+    `select
+      r.run_id,
+      r.created_at,
+      r.recommended_idea_id,
+      i.title as recommended_idea_title,
+      i.score as top_score,
+      count(distinct s.source_id) as source_count,
+      count(distinct s.source_id) filter (where s.discovery = 'jina') as jina_source_count,
+      count(distinct all_i.idea_id) as idea_count
+    from radar_runs r
+    left join radar_ideas i
+      on i.run_id = r.run_id
+      and i.idea_id = r.recommended_idea_id
+    left join radar_sources s
+      on s.run_id = r.run_id
+    left join radar_ideas all_i
+      on all_i.run_id = r.run_id
+    group by r.run_id, r.created_at, r.recommended_idea_id, i.title, i.score
+    order by r.created_at desc
+    limit $1`,
+    [Math.max(1, Math.min(30, limit))],
+  );
+
+  return result.rows.map((row) => ({
+    runId: row.run_id,
+    createdAt: row.created_at.toISOString(),
+    recommendedIdeaId: row.recommended_idea_id,
+    recommendedIdeaTitle: row.recommended_idea_title,
+    topScore: row.top_score,
+    sourceCount: Number(row.source_count),
+    jinaSourceCount: Number(row.jina_source_count),
+    ideaCount: Number(row.idea_count),
+  }));
+}
+
+export async function persistKnowledgeItems(items: KnowledgeItem[]): Promise<number> {
+  const db = getPool();
+  if (!db || !items.length) return 0;
+
+  await ensureSchema(db);
+  let stored = 0;
+
+  const client = await db.connect();
+  try {
+    await client.query("begin");
+    for (const item of items) {
+      await client.query(
+        `insert into knowledge_items (
+          id, chain, source_name, source_type, title, url, published_at, discovered_at,
+          last_checked_at, summary, problem_signals, opportunity_signals, importance_score, raw_text
+        ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+        on conflict (id) do update set
+          last_checked_at = excluded.last_checked_at,
+          summary = excluded.summary,
+          problem_signals = excluded.problem_signals,
+          opportunity_signals = excluded.opportunity_signals,
+          importance_score = excluded.importance_score,
+          raw_text = excluded.raw_text`,
+        [
+          item.id,
+          item.chain,
+          item.sourceName,
+          item.sourceType,
+          item.title,
+          item.url,
+          item.publishedAt,
+          item.discoveredAt,
+          item.lastCheckedAt,
+          item.summary,
+          JSON.stringify(item.problemSignals),
+          JSON.stringify(item.opportunitySignals),
+          item.importanceScore,
+          item.rawText,
+        ],
+      );
+      stored += 1;
+    }
+    await client.query("commit");
+    return stored;
+  } catch (error) {
+    await client.query("rollback");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+export async function getRadarMemoryContext(focusChains: string[] = []): Promise<RadarMemoryContext> {
+  const empty: RadarMemoryContext = {
+    recentRecommendations: [],
+    rejectedIdeas: [],
+    recurringProblems: [],
+    recentKnowledge: [],
+  };
+
+  const db = getPool();
+  if (!db) return empty;
+
+  try {
+    await ensureSchema(db);
+
+    const normalizedChains = focusChains.map((chain) => chain.toLowerCase());
+    const [recommendations, rejected, problems, knowledge] = await Promise.all([
+      db.query<{
+        title: string;
+        score: number | null;
+        verdict: string;
+        created_at: Date;
+      }>(
+        `select i.title, i.score, i.verdict, r.created_at
+        from radar_runs r
+        join radar_ideas i
+          on i.run_id = r.run_id
+          and i.idea_id = r.recommended_idea_id
+        order by r.created_at desc
+        limit 12`,
+      ),
+      db.query<{
+        title: string;
+        score: number | null;
+        brutal_objection: string;
+        raw_idea: unknown;
+        created_at: Date;
+      }>(
+        `select i.title, i.score, i.brutal_objection, i.raw_idea, r.created_at
+        from radar_ideas i
+        join radar_runs r on r.run_id = i.run_id
+        where i.verdict = 'kill' or i.score < 45
+        order by r.created_at desc, i.score asc
+        limit 24`,
+      ),
+      db.query<{
+        chain: string;
+        problem: string;
+        severity: string;
+        seen_count: string;
+        last_seen_at: Date;
+      }>(
+        `select
+          p.chain,
+          p.problem,
+          max(p.severity) as severity,
+          count(*) as seen_count,
+          max(r.created_at) as last_seen_at
+        from radar_problems p
+        join radar_runs r on r.run_id = p.run_id
+        group by p.chain, p.problem
+        order by count(*) desc, max(r.created_at) desc
+        limit 16`,
+      ),
+      db.query<{
+        chain: string;
+        title: string;
+        url: string;
+        summary: string;
+        importance_score: number;
+        problem_signals: unknown;
+        published_at: Date | null;
+      }>(
+        `select chain, title, url, summary, importance_score, problem_signals, published_at
+        from knowledge_items
+        where ($1::text[] = '{}'::text[] or lower(chain) = any($1::text[]))
+        order by importance_score desc, coalesce(published_at, discovered_at) desc
+        limit 18`,
+        [normalizedChains],
+      ),
+    ]);
+
+    return {
+      recentRecommendations: recommendations.rows.map((row) => ({
+        title: row.title,
+        score: row.score,
+        verdict: row.verdict,
+        createdAt: row.created_at.toISOString(),
+      })),
+      rejectedIdeas: rejected.rows.map((row) => ({
+        title: row.title,
+        score: row.score,
+        reason: extractRejectedReason(row.raw_idea) || row.brutal_objection,
+        createdAt: row.created_at.toISOString(),
+      })),
+      recurringProblems: problems.rows.map((row) => ({
+        chain: row.chain,
+        problem: row.problem,
+        severity: row.severity,
+        seenCount: Number(row.seen_count),
+        lastSeenAt: row.last_seen_at.toISOString(),
+      })),
+      recentKnowledge: knowledge.rows.map((row) => ({
+        chain: row.chain,
+        title: row.title,
+        url: row.url,
+        summary: row.summary,
+        importanceScore: row.importance_score,
+        problemSignals: parseStringArray(row.problem_signals),
+        publishedAt: row.published_at?.toISOString() ?? null,
+      })),
+    };
+  } catch {
+    return empty;
+  }
+}
+
+export async function getKnowledgeStats(): Promise<Array<{ chain: string; count: number; avgImportance: number; latestAt: string | null }>> {
+  const db = getPool();
+  if (!db) return [];
+
+  await ensureSchema(db);
+  const result = await db.query<{
+    chain: string;
+    count: string;
+    avg_importance: string | null;
+    latest_at: Date | null;
+  }>(
+    `select
+      chain,
+      count(*) as count,
+      avg(importance_score)::numeric(10,2) as avg_importance,
+      max(coalesce(published_at, discovered_at)) as latest_at
+    from knowledge_items
+    group by chain
+    order by count(*) desc, chain asc`,
+  );
+
+  return result.rows.map((row) => ({
+    chain: row.chain,
+    count: Number(row.count),
+    avgImportance: row.avg_importance === null ? 0 : Number(row.avg_importance),
+    latestAt: row.latest_at?.toISOString() ?? null,
+  }));
+}
+
+function parseStringArray(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((item): item is string => typeof item === "string");
+}
+
+function extractRejectedReason(rawIdea: unknown): string {
+  if (!rawIdea || typeof rawIdea !== "object") return "";
+  const record = rawIdea as Record<string, unknown>;
+  const reasons = record.whyShouldNotWin;
+  if (!Array.isArray(reasons)) return "";
+  const first = reasons.find((reason): reason is string => typeof reason === "string" && reason.trim().length > 0);
+  return first?.trim() ?? "";
+}
+
 async function ensureSchema(db: Pool): Promise<void> {
   if (schemaReady) return;
 
@@ -237,9 +500,29 @@ async function ensureSchema(db: Pool): Promise<void> {
       primary key (run_id, idea_id)
     );
 
+    create table if not exists knowledge_items (
+      id text primary key,
+      chain text not null,
+      source_name text not null,
+      source_type text not null,
+      title text not null,
+      url text not null,
+      published_at timestamptz,
+      discovered_at timestamptz not null,
+      last_checked_at timestamptz not null,
+      summary text not null,
+      problem_signals jsonb not null,
+      opportunity_signals jsonb not null,
+      importance_score integer not null,
+      raw_text text not null
+    );
+
     create index if not exists radar_runs_created_at_idx on radar_runs(created_at desc);
     create index if not exists radar_ideas_score_idx on radar_ideas(score desc);
     create index if not exists radar_sources_url_idx on radar_sources(url);
+    create index if not exists knowledge_items_chain_idx on knowledge_items(lower(chain));
+    create index if not exists knowledge_items_importance_idx on knowledge_items(importance_score desc);
+    create index if not exists knowledge_items_published_idx on knowledge_items(published_at desc);
   `);
 
   schemaReady = true;

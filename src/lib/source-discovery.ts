@@ -1,9 +1,10 @@
 import type { RadarRequest, SourceSeed } from "./types";
+import { getRealEnv } from "./env";
 
 const JINA_SEARCH_URL = "https://s.jina.ai/";
 
 export function isJinaEnabled(): boolean {
-  return process.env.ENABLE_JINA_SEARCH !== "false";
+  return process.env.ENABLE_JINA_SEARCH !== "false" && Boolean(getRealEnv("JINA_API_KEY"));
 }
 
 export async function discoverJinaSources(request: RadarRequest, existing: SourceSeed[], limit: number): Promise<SourceSeed[]> {
@@ -63,6 +64,7 @@ async function searchJina(query: string): Promise<string[]> {
     const response = await fetch(`${JINA_SEARCH_URL}?q=${encodeURIComponent(query)}`, {
       signal: AbortSignal.timeout(10_000),
       headers: {
+        ...(getRealEnv("JINA_API_KEY") ? { Authorization: `Bearer ${getRealEnv("JINA_API_KEY")}` } : {}),
         Accept: "text/plain, text/markdown, application/json",
         "User-Agent": "JudgeSwarmRadar/0.2 (+local research agent)",
       },

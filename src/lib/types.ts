@@ -92,6 +92,7 @@ export type RadarRequest = {
   focusChains: string[];
   customSources: string[];
   maxSources: number;
+  smokeMode?: boolean;
 };
 
 export type RadarResult = {
@@ -106,6 +107,7 @@ export type RadarResult = {
     hasTypesafeKey: boolean;
     hasDatabaseUrl: boolean;
     jinaEnabled: boolean;
+    judgeMode: "jev" | "local";
   };
   inputs: RadarRequest;
   sources: FetchedSource[];
@@ -113,5 +115,78 @@ export type RadarResult = {
   ideas: RankedIdea[];
   recommendedIdeaId: string | null;
   brutalSummary: string;
+  warnings: string[];
+};
+
+export type RecentRun = {
+  runId: string;
+  createdAt: string;
+  recommendedIdeaId: string | null;
+  recommendedIdeaTitle: string | null;
+  topScore: number | null;
+  sourceCount: number;
+  jinaSourceCount: number;
+  ideaCount: number;
+};
+
+export type RadarMemoryContext = {
+  recentRecommendations: Array<{
+    title: string;
+    score: number | null;
+    verdict: string;
+    createdAt: string;
+  }>;
+  rejectedIdeas: Array<{
+    title: string;
+    reason: string;
+    score: number | null;
+    createdAt: string;
+  }>;
+  recurringProblems: Array<{
+    chain: string;
+    problem: string;
+    severity: string;
+    seenCount: number;
+    lastSeenAt: string;
+  }>;
+  recentKnowledge: Array<{
+    chain: string;
+    title: string;
+    url: string;
+    summary: string;
+    importanceScore: number;
+    problemSignals: string[];
+    publishedAt: string | null;
+  }>;
+};
+
+export type KnowledgeCandidate = {
+  id: string;
+  chain: string;
+  sourceName: string;
+  sourceType: "rss" | "blog" | "search" | "hackathon" | "forum";
+  title: string;
+  url: string;
+  publishedAt: string | null;
+};
+
+export type KnowledgeItem = KnowledgeCandidate & {
+  discoveredAt: string;
+  lastCheckedAt: string;
+  summary: string;
+  problemSignals: string[];
+  opportunitySignals: string[];
+  importanceScore: number;
+  rawText: string;
+};
+
+export type KnowledgeRefreshResult = {
+  runId: string;
+  mode: "weekly" | "backfill";
+  chains: string[];
+  discovered: number;
+  fetched: number;
+  stored: number;
+  skipped: number;
   warnings: string[];
 };

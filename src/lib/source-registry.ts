@@ -33,8 +33,8 @@ export const DEFAULT_SOURCES: SourceSeed[] = [
   },
   {
     id: "ethereum-blog",
-    title: "Ethereum Foundation blog",
-    url: "https://blog.ethereum.org/en/",
+    title: "Ethereum Foundation blog feed",
+    url: "https://blog.ethereum.org/en/feed.xml",
     kind: "protocol_blog",
     chains: ["ethereum"],
     topics: ["protocol", "research", "roadmap"],
@@ -73,8 +73,8 @@ export const DEFAULT_SOURCES: SourceSeed[] = [
   },
   {
     id: "chainlink-blog",
-    title: "Chainlink blog",
-    url: "https://blog.chain.link/",
+    title: "Chainlink blog RSS",
+    url: "https://blog.chain.link/rss/",
     kind: "sponsor",
     chains: ["chainlink", "multi-chain"],
     topics: ["oracles", "ccip", "automation", "data"],
@@ -153,8 +153,8 @@ export const DEFAULT_SOURCES: SourceSeed[] = [
   },
   {
     id: "celestia-blog",
-    title: "Celestia blog",
-    url: "https://blog.celestia.org/",
+    title: "Celestia blog RSS",
+    url: "https://blog.celestia.org/rss/",
     kind: "protocol_blog",
     chains: ["celestia", "modular"],
     topics: ["data availability", "modular", "rollups"],
@@ -163,8 +163,8 @@ export const DEFAULT_SOURCES: SourceSeed[] = [
   },
   {
     id: "eigenlayer-blog",
-    title: "EigenLayer blog",
-    url: "https://blog.eigenlayer.xyz/",
+    title: "EigenLayer blog RSS",
+    url: "https://blog.eigenlayer.xyz/rss/",
     kind: "protocol_blog",
     chains: ["eigenlayer", "ethereum"],
     topics: ["restaking", "avs", "security"],

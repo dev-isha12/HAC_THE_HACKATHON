@@ -2,6 +2,10 @@ import type { FetchedSource, SourceSeed } from "./types";
 
 const MAX_SOURCE_CHARS = 8_000;
 
+export function isJinaReaderEnabled(): boolean {
+  return process.env.ENABLE_JINA_READER !== "false";
+}
+
 export async function fetchSources(seeds: SourceSeed[]): Promise<FetchedSource[]> {
   const results = await Promise.allSettled(seeds.map(fetchOneSource));
   return results.map((result, index) => {
@@ -78,7 +82,7 @@ function shouldTryJinaReader(ok: boolean, text: string): boolean {
 }
 
 async function fetchWithJinaReader(url: string): Promise<string> {
-  if (process.env.ENABLE_JINA_READER === "false") return "";
+  if (!isJinaReaderEnabled()) return "";
   try {
     const response = await fetch(`https://r.jina.ai/${url}`, {
       signal: AbortSignal.timeout(14_000),

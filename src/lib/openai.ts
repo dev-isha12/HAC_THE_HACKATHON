@@ -1,4 +1,5 @@
-import type { ChainProblem, FetchedSource, IdeaCard, RadarRequest } from "./types";
+import type { ChainProblem, FetchedSource, IdeaCard, RadarMemoryContext, RadarRequest } from "./types";
+import { getRealEnv } from "./env";
 
 type OpenAiSynthesis = {
   problems: ChainProblem[];
@@ -10,25 +11,26 @@ const DEFAULT_OPENAI_BASE_URL = "https://api.openai.com/v1";
 const DEFAULT_AZURE_OPENAI_BASE_URL = "https://neatlogs-projects.openai.azure.com/openai/v1";
 
 export function getOpenAiModel(): string {
-  return process.env.AZURE_OPENAI_MODEL?.trim() || process.env.OPENAI_MODEL?.trim() || "gpt-5.5";
+  return getRealEnv("AZURE_OPENAI_MODEL") || getRealEnv("OPENAI_MODEL") || "gpt-5.5";
 }
 
 export function getOpenAiBaseUrl(): string {
   const baseUrl =
-    process.env.AZURE_OPENAI_BASE_URL?.trim() ||
-    process.env.OPENAI_BASE_URL?.trim() ||
-    (process.env.AZURE_OPENAI_API_KEY ? DEFAULT_AZURE_OPENAI_BASE_URL : DEFAULT_OPENAI_BASE_URL);
+    getRealEnv("AZURE_OPENAI_BASE_URL") ||
+    getRealEnv("OPENAI_BASE_URL") ||
+    (getRealEnv("AZURE_OPENAI_API_KEY") ? DEFAULT_AZURE_OPENAI_BASE_URL : DEFAULT_OPENAI_BASE_URL);
 
   return baseUrl.replace(/\/$/, "");
 }
 
 function getOpenAiApiKey(): string | undefined {
-  return process.env.AZURE_OPENAI_API_KEY?.trim() || process.env.OPENAI_API_KEY?.trim();
+  return getRealEnv("AZURE_OPENAI_API_KEY") || getRealEnv("OPENAI_API_KEY");
 }
 
 export async function synthesizeWithOpenAI(
   request: RadarRequest,
   sources: FetchedSource[],
+  memory: RadarMemoryContext,
 ): Promise<OpenAiSynthesis> {
   const apiKey = getOpenAiApiKey();
   if (!apiKey) return fallbackSynthesis(request, sources);
@@ -42,21 +44,20 @@ export async function synthesizeWithOpenAI(
         `TYPE: ${source.kind}`,
         `CHAINS: ${source.chains.join(", ")}`,
         `STATUS: ${status}`,
-        `TEXT: ${source.text.slice(0, 5_000) || "No readable text."}`,
+        `TEXT: ${source.text.slice(0, 1_600) || "No readable text."}`,
       ].join("\n");
     })
     .join("\n\n---\n\n");
 
   const response = await fetch(`${getOpenAiBaseUrl()}/chat/completions`, {
     method: "POST",
-    signal: AbortSignal.timeout(60_000),
+    signal: AbortSignal.timeout(180_000),
     headers: {
       Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
       model: getOpenAiModel(),
-      temperature: 0.45,
       response_format: { type: "json_object" },
       messages: [
         {
@@ -70,7 +71,7 @@ export async function synthesizeWithOpenAI(
         },
         {
           role: "user",
-          content: buildSynthesisPrompt(request, sourcePack),
+          content: buildSynthesisPrompt(request, sourcePack, formatMemoryContext(memory)),
         },
       ],
     }),
@@ -89,7 +90,7 @@ export async function synthesizeWithOpenAI(
   return normalizeSynthesis(parsed, request, sources);
 }
 
-function buildSynthesisPrompt(request: RadarRequest, sourcePack: string): string {
+function buildSynthesisPrompt(request: RadarRequest, sourcePack: string, memoryPack: string): string {
   return `
 Builder profile:
 ${request.builderProfile || "Unknown builder. Assume strong solo builder who can move fast."}
@@ -103,12 +104,18 @@ ${request.focusChains.join(", ") || "Any Web3 chain"}
 Research sources:
 ${sourcePack}
 
+Memory from previous JudgeSwarm runs:
+${memoryPack}
+
 Task:
 1. Extract real chain/ecosystem problems from the sources.
 2. Generate exactly 10 serious hackathon ideas.
 3. Every idea must be evidence-backed and brutally attacked.
 4. Avoid generic AI wallet assistants, generic DeFi dashboards, NFT marketplaces, DAO voting clones, and ideas where crypto is ornamental.
 5. If evidence is weak, say weak. If sponsor fit is forced, say forced.
+6. Do not repeat previous recommendations unless the new version is materially sharper and you explicitly sharpen it.
+7. Treat rejected ideas as negative examples. Do not rename a killed idea and present it as new.
+8. Prefer ideas connected to recurring problems, but only if the angle is not stale.
 
 Return JSON with this exact shape:
 {
@@ -145,6 +152,57 @@ Return JSON with this exact shape:
   ],
   "brutalSummary": "short blunt summary of what is actually promising and what is likely cope"
 }`;
+}
+
+function formatMemoryContext(memory: RadarMemoryContext): string {
+  const sections: string[] = [];
+
+  if (memory.recentRecommendations.length) {
+    sections.push(
+      [
+        "Recent recommendations to avoid repeating blindly:",
+        ...memory.recentRecommendations.map(
+          (item) => `- ${item.title} | score=${item.score ?? "n/a"} | verdict=${item.verdict} | at=${item.createdAt}`,
+        ),
+      ].join("\n"),
+    );
+  }
+
+  if (memory.rejectedIdeas.length) {
+    sections.push(
+      [
+        "Rejected or weak ideas. Avoid rebranding these unless the new angle is genuinely different:",
+        ...memory.rejectedIdeas.map(
+          (item) => `- ${item.title} | score=${item.score ?? "n/a"} | reason=${item.reason}`,
+        ),
+      ].join("\n"),
+    );
+  }
+
+  if (memory.recurringProblems.length) {
+    sections.push(
+      [
+        "Recurring problem signals across previous runs:",
+        ...memory.recurringProblems.map(
+          (item) => `- ${item.chain}: ${item.problem} | severity=${item.severity} | seen=${item.seenCount}`,
+        ),
+      ].join("\n"),
+    );
+  }
+
+  if (memory.recentKnowledge.length) {
+    sections.push(
+      [
+        "Recent high-importance chain intelligence from the knowledge DB:",
+        ...memory.recentKnowledge.map((item) => {
+          const signals = item.problemSignals.length ? ` | problems=${item.problemSignals.join("; ")}` : "";
+          return `- ${item.chain}: ${item.title} | importance=${item.importanceScore} | ${item.summary}${signals} | ${item.url}`;
+        }),
+      ].join("\n"),
+    );
+  }
+
+  return sections.length ? sections.join("\n\n") : "No prior memory yet. Treat this as an initial run.";
 }
 
 function parseJsonObject(content: string): unknown {
