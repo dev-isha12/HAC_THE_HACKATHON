@@ -1,6 +1,7 @@
 import type { ChainProblem, FetchedSource, IdeaCard, RadarMemoryContext, RadarRequest } from "./types";
 import { getRealEnv } from "./env";
 import { buildIdeaPlan, formatIdeaPlan } from "./idea-planner";
+import { formatPredictionLessons } from "./prediction-lessons";
 
 type OpenAiSynthesis = {
   problems: ChainProblem[];
@@ -111,6 +112,8 @@ Memory from previous JudgeSwarm runs:
 ${memoryPack}
 
 ${ideaPlan}
+
+${formatPredictionLessons()}
 
 Task:
 1. Extract real chain/ecosystem problems from the sources.

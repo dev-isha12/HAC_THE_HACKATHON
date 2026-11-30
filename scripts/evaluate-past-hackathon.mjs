@@ -1,6 +1,7 @@
 import fs from "node:fs";
+import { pathToFileURL } from "node:url";
 
-const FIXTURES = [
+export const FIXTURES = [
   {
     id: "unite-defi-2025",
     name: "Unite DeFi 2025",
@@ -115,6 +116,39 @@ const STOPWORDS = new Set(
   "the a an and or for with to of in on by via using use app dapp project protocol web3 crypto blockchain from as into across between".split(" "),
 );
 
+export const STRATEGIES = {
+  circumstance: {
+    name: "Circumstance baseline",
+    instructions:
+      "Choose ideas by observing the circumstances: sponsor incentives, chain narratives at the cutoff date, hackathon type, likely demo dynamics, and previous known ETHGlobal-style winner patterns.",
+  },
+  sponsorLiteral: {
+    name: "Sponsor-track literalist",
+    instructions:
+      "Be literal about sponsor tracks. If the track names a protocol/API/chain target, generate direct implementations of that exact surface. Prefer exact sponsor protocol integrations over broad products, dashboards, copilots, or generic agents.",
+  },
+  demoPattern: {
+    name: "Finalist demo pattern",
+    instructions:
+      "Optimize for finalist demos. Each idea must be explainable in 10 seconds, show a concrete user action, and have a memorable artifact. Include consumer/social/payment/privacy ideas when the event is broad, because ETHGlobal finalists often reward legible demos, not just infrastructure.",
+  },
+  winnerPatternCoverage: {
+    name: "Winner pattern coverage",
+    instructions:
+      "Diversify across likely winner patterns. Generate one direct sponsor integration, one cross-chain/interoperability primitive, one consumer/payment/social demo, one privacy/security demo, and one AI/agent/DeFi idea when these fit the pre-event context.",
+  },
+  antiGeneric: {
+    name: "Anti-generic artifact",
+    instructions:
+      "Every idea title must name a concrete artifact, not a category. Avoid words like dashboard, copilot, assistant, platform unless the artifact is uniquely tied to a sponsor protocol or chain-specific failure. Prefer test harnesses, adapters, protocol modules, proof systems, and demoable user flows.",
+  },
+  learnedHybrid: {
+    name: "Learned hybrid",
+    instructions:
+      "Combine the lessons from prior misses: treat sponsor track wording as binding; propose direct sponsor protocol/API integrations when tracks are explicit; for broad ETHGlobal-style events cover consumer/social/payment, privacy/security, cross-chain, and AI/DeFi narratives; prefer concrete demo artifacts over categories; include local payments/social coordination when regional context exists; never invent judge preferences.",
+  },
+};
+
 function loadEnv() {
   for (const file of [".env.local", ".env"]) {
     if (!fs.existsSync(file)) continue;
@@ -137,7 +171,7 @@ function getRealEnv(name) {
   return value;
 }
 
-async function generateIdeas(fixture) {
+export async function generateIdeas(fixture, strategy = STRATEGIES.circumstance) {
   const apiKey = getRealEnv("AZURE_OPENAI_API_KEY") || getRealEnv("OPENAI_API_KEY");
   if (!apiKey) throw new Error("Missing AZURE_OPENAI_API_KEY or OPENAI_API_KEY");
   const base =
@@ -146,14 +180,7 @@ async function generateIdeas(fixture) {
     (getRealEnv("AZURE_OPENAI_API_KEY") ? "https://neatlogs-projects.openai.azure.com/openai/v1" : "https://api.openai.com/v1");
   const model = getRealEnv("AZURE_OPENAI_MODEL") || getRealEnv("OPENAI_MODEL") || "gpt-5.5";
 
-  const response = await fetch(`${base.replace(/\/$/, "")}/chat/completions`, {
-    method: "POST",
-    signal: AbortSignal.timeout(180_000),
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
+  const requestBody = {
       model,
       response_format: { type: "json_object" },
       messages: [
@@ -176,7 +203,8 @@ ${fixture.knownContextBefore.map((item) => `- ${item}`).join("\n")}
 
 Task:
 Generate exactly 5 project ideas that could plausibly win this hackathon.
-Choose ideas by observing the circumstances: sponsor incentives, chain narratives at the cutoff date, hackathon type, likely demo dynamics, and previous known ETHGlobal-style winner patterns.
+Strategy: ${strategy.name}
+${strategy.instructions}
 Prefer concrete sponsor/track integrations over broad startup concepts.
 If track wording names a protocol/API/chain family, ideas should name an exact integration surface.
 If judge identities or judge blog posts are unknown, write "unknown from current sources" and do not invent them.
@@ -205,7 +233,15 @@ Return JSON:
 }`,
         },
       ],
-    }),
+    };
+  const response = await fetchWithRetry(`${base.replace(/\/$/, "")}/chat/completions`, {
+    method: "POST",
+    signal: AbortSignal.timeout(180_000),
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(requestBody),
   });
   if (!response.ok) throw new Error(`OpenAI failed ${response.status}: ${(await response.text()).slice(0, 500)}`);
   const json = await response.json();
@@ -215,7 +251,21 @@ Return JSON:
   return Array.isArray(parsed.ideas) ? parsed.ideas.slice(0, 5) : [];
 }
 
-function tokenize(text) {
+async function fetchWithRetry(url, init, attempts = 3) {
+  let lastError;
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      return await fetch(url, init);
+    } catch (error) {
+      lastError = error;
+      if (attempt === attempts) break;
+      await new Promise((resolve) => setTimeout(resolve, attempt * 1500));
+    }
+  }
+  throw lastError;
+}
+
+export function tokenize(text) {
   return new Set(
     String(text)
       .toLowerCase()
@@ -225,7 +275,7 @@ function tokenize(text) {
   );
 }
 
-function similarity(a, b) {
+export function similarity(a, b) {
   const ta = tokenize(a);
   const tb = tokenize(b);
   if (!ta.size || !tb.size) return 0;
@@ -234,7 +284,7 @@ function similarity(a, b) {
   return overlap / Math.sqrt(ta.size * tb.size);
 }
 
-function evaluate(fixture, ideas) {
+export function evaluate(fixture, ideas) {
   const ideaResults = ideas.map((idea) => {
     const ideaText = `${idea.title} ${idea.oneLiner} ${idea.targetTrack} ${idea.whyThisCouldWin}`;
     const matches = fixture.actualWinners
@@ -263,7 +313,7 @@ function evaluate(fixture, ideas) {
   };
 }
 
-function printReport(result) {
+export function printReport(result) {
   console.log(`\n# ${result.hackathon}`);
   console.log(`Predictive hits: ${result.hitCount}/5`);
   console.log(`Near misses: ${result.nearCount}/5\n`);
@@ -280,24 +330,40 @@ function printReport(result) {
   for (const pattern of result.missedPatterns) console.log(`- ${pattern}`);
 }
 
-loadEnv();
-const selectedId = process.argv[2] || "all";
-const selected = selectedId === "all" ? FIXTURES : FIXTURES.filter((fixture) => fixture.id === selectedId);
-if (!selected.length) {
-  console.error(`Unknown fixture "${selectedId}". Available: ${FIXTURES.map((fixture) => fixture.id).join(", ")}`);
-  process.exit(1);
+export async function runEvaluation(selectedId = "all", strategyId = "circumstance") {
+  loadEnv();
+  const strategy = STRATEGIES[strategyId] ?? STRATEGIES.circumstance;
+  const selected = selectedId === "all" ? FIXTURES : FIXTURES.filter((fixture) => fixture.id === selectedId);
+  if (!selected.length) {
+    throw new Error(`Unknown fixture "${selectedId}". Available: ${FIXTURES.map((fixture) => fixture.id).join(", ")}`);
+  }
+
+  const allResults = [];
+  for (const fixture of selected) {
+    const ideas = await generateIdeas(fixture, strategy);
+    const result = evaluate(fixture, ideas);
+    result.strategyId = strategyId;
+    result.strategyName = strategy.name;
+    allResults.push(result);
+    printReport(result);
+  }
+
+  const totalHits = allResults.reduce((sum, result) => sum + result.hitCount, 0);
+  const totalNear = allResults.reduce((sum, result) => sum + result.nearCount, 0);
+  const totalIdeas = allResults.length * 5;
+  console.log(`\nStrategy: ${strategy.name}`);
+  console.log(`Overall hit-ish score: ${totalHits}/${totalIdeas}`);
+  console.log(`Overall near misses: ${totalNear}/${totalIdeas}`);
+  return { strategyId, strategyName: strategy.name, totalHits, totalNear, totalIdeas, results: allResults };
 }
 
-const allResults = [];
-for (const fixture of selected) {
-  const ideas = await generateIdeas(fixture);
-  const result = evaluate(fixture, ideas);
-  allResults.push(result);
-  printReport(result);
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const selectedId = process.argv[2] || "all";
+  const strategyId = process.argv[3] || "circumstance";
+  try {
+    await runEvaluation(selectedId, strategyId);
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exit(1);
+  }
 }
-
-const totalHits = allResults.reduce((sum, result) => sum + result.hitCount, 0);
-const totalNear = allResults.reduce((sum, result) => sum + result.nearCount, 0);
-const totalIdeas = allResults.length * 5;
-console.log(`\nOverall hit-ish score: ${totalHits}/${totalIdeas}`);
-console.log(`Overall near misses: ${totalNear}/${totalIdeas}`);
