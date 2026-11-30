@@ -13,6 +13,9 @@ const FIXTURES = [
         "Sponsor is 1inch.",
         "Tracks: cross-chain swaps, limit order protocol extensions, complete applications using 1inch APIs.",
         "Strong fit for interoperability, execution quality, and DeFi UX.",
+        "Pre-event circumstance: 1inch Fusion/Fusion+ and intent-style execution made direct cross-chain protocol integrations more valuable than generic DeFi apps.",
+        "Pre-event circumstance: track language explicitly rewarded specific target-chain implementations, so a winning prediction should name concrete chains and exact 1inch integration surfaces.",
+        "Pre-event circumstance: limit-order protocol hooks/extensions were a direct sponsor ask, not a side theme.",
         "No need to invent judges; judge blog evidence is unknown from current fixture.",
       ],
     actualWinners: [
@@ -49,6 +52,10 @@ const FIXTURES = [
     knownContextBefore: [
       "ETHGlobal finalist demos tend to favor clear, memorable demos.",
       "Themes likely include AI, cross-chain, privacy, DeFi, consumer crypto.",
+      "Pre-event circumstance: Ethereum Pectra/EIP-7702 made wallet UX and one-transaction payment flows timely.",
+      "Pre-event circumstance: privacy, private browsing, stealth/session isolation, and proof-of-personhood were active Web3 narratives.",
+      "Pre-event circumstance: Cannes is an IRL event; consumer/social demos with an emotional or human story can stand out if they are easy to demo.",
+      "Pre-event circumstance: Bitcoin/EVM interoperability and atomic swaps were strong cross-chain themes.",
       "Specific judge identities/blogs are unknown from current fixture.",
     ],
     actualWinners: [
@@ -78,6 +85,10 @@ const FIXTURES = [
     knownContextBefore: [
       "Sponsors include 1inch, Worldcoin, Polygon, Uniswap.",
       "Regional context: Taipei and local currency/payment use cases may be relevant.",
+      "Pre-event circumstance: AI agents and AI-assisted DeFi were a strong 2025 Web3 narrative.",
+      "Pre-event circumstance: Taiwan/regional use cases make local currency exchange, merchant payments, and mobile-first crypto UX plausible.",
+      "Pre-event circumstance: prediction markets and trading games were strong demo formats because they are understandable quickly.",
+      "Pre-event circumstance: privacy/doxxing exposure and proof-of-personhood were relevant because Worldcoin was a sponsor.",
       "Specific judge identities/blog posts are unknown from current fixture.",
     ],
     actualWinners: [
@@ -165,6 +176,10 @@ ${fixture.knownContextBefore.map((item) => `- ${item}`).join("\n")}
 
 Task:
 Generate exactly 5 project ideas that could plausibly win this hackathon.
+Choose ideas by observing the circumstances: sponsor incentives, chain narratives at the cutoff date, hackathon type, likely demo dynamics, and previous known ETHGlobal-style winner patterns.
+Prefer concrete sponsor/track integrations over broad startup concepts.
+If track wording names a protocol/API/chain family, ideas should name an exact integration surface.
+If judge identities or judge blog posts are unknown, write "unknown from current sources" and do not invent them.
 Each idea must include:
 - title
 - oneLiner
