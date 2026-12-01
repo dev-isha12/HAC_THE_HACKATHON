@@ -3,7 +3,7 @@
 import { FormEvent, ReactNode, useEffect, useMemo, useState } from "react";
 import type { BountyTrack, ChainProblemCluster, HackathonOpportunity, KnowledgeStat, RadarResult, RankedIdea, RecentRun, WinnerPattern } from "@/lib/types";
 
-const DEFAULT_CHAINS = "Solana, Ethereum, Base, Monad";
+const DEFAULT_CHAINS = "Ethereum";
 
 export function RadarConsole() {
   const [builderProfile, setBuilderProfile] = useState(
@@ -13,6 +13,7 @@ export function RadarConsole() {
     "Find active online Web3 hackathon opportunities. Prioritize ideas that are evidence-backed, sponsor-aligned, and not generic AI wrappers.",
   );
   const [focusChains, setFocusChains] = useState(DEFAULT_CHAINS);
+  const [strategyProfile, setStrategyProfile] = useState<"ethereum" | "solana" | "base" | "monad" | "mixed">("ethereum");
   const [customSources, setCustomSources] = useState("");
   const [maxSources, setMaxSources] = useState(18);
   const [result, setResult] = useState<RadarResult | null>(null);
@@ -115,6 +116,7 @@ export function RadarConsole() {
           focusChains: splitLinesOrCommas(focusChains),
           customSources: splitLinesOrCommas(customSources),
           maxSources,
+          strategyProfile,
           smokeMode: typeof window !== "undefined" && window.localStorage.getItem("judgeswarm-smoke") === "1",
         }),
       });
@@ -204,6 +206,21 @@ export function RadarConsole() {
               className="h-11 w-full rounded-2xl border border-neutral-200 bg-white px-4 text-sm text-neutral-950 outline-none transition focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-50 dark:focus-visible:ring-neutral-200"
               autoComplete="off"
             />
+          </Field>
+
+          <Field label="Strategy profile" htmlFor="strategy-profile" hint="Use Ethereum mode for this session. Solana/Base/Monad use different winner logic.">
+            <select
+              id="strategy-profile"
+              value={strategyProfile}
+              onChange={(event) => setStrategyProfile(event.target.value as typeof strategyProfile)}
+              className="h-11 w-full rounded-2xl border border-neutral-200 bg-white px-4 text-sm text-neutral-950 outline-none transition focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-50 dark:focus-visible:ring-neutral-200"
+            >
+              <option value="ethereum">Ethereum / ETHGlobal</option>
+              <option value="solana">Solana / Colosseum</option>
+              <option value="base">Base / Coinbase</option>
+              <option value="monad">Monad</option>
+              <option value="mixed">Mixed</option>
+            </select>
           </Field>
 
           <Field label="Custom sources" htmlFor="custom-sources" hint="Optional URLs, one per line. Good for hackathon pages or blogs.">

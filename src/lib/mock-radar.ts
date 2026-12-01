@@ -9,6 +9,7 @@ export function createMockRadarResult(input: Partial<RadarRequest>): RadarResult
     focusChains: input.focusChains ?? ["Solana", "Base"],
     customSources: input.customSources ?? [],
     maxSources: input.maxSources ?? 8,
+    strategyProfile: input.strategyProfile ?? "mixed",
     smokeMode: true,
   };
 

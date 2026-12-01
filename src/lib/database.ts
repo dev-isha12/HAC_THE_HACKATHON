@@ -403,7 +403,7 @@ export async function getRadarMemoryContext(focusChains: string[] = []): Promise
           and online_eligible = true
           and strategic_use = 'target'
         order by opportunity_score desc, ends_at asc nulls last
-        limit 8`,
+        limit 24`,
       ),
       db.query<{
         hackathon_name: string;
@@ -419,7 +419,7 @@ export async function getRadarMemoryContext(focusChains: string[] = []): Promise
         `select hackathon_name, hackathon_url, track_name, sponsor, prize, required_primitive, judging_text, opportunity_score, tags
         from bounty_tracks
         order by opportunity_score desc, last_checked_at desc
-        limit 12`,
+        limit 40`,
       ),
       db.query<{
         chain: string;
@@ -489,26 +489,45 @@ export async function getRadarMemoryContext(focusChains: string[] = []): Promise
         problemSignals: parseStringArray(row.problem_signals),
         publishedAt: row.published_at?.toISOString() ?? null,
       })),
-      activeHackathons: hackathons.rows.map((row) => ({
-        name: row.name,
-        url: row.url,
-        platform: row.platform,
-        endsAt: row.ends_at?.toISOString() ?? null,
-        opportunityScore: row.opportunity_score,
-        reason: row.reason,
-        tags: parseStringArray(row.tags),
-      })),
-      activeBounties: bounties.rows.map((row) => ({
-        hackathonName: row.hackathon_name,
-        hackathonUrl: row.hackathon_url,
-        trackName: row.track_name,
-        sponsor: row.sponsor,
-        prize: row.prize,
-        requiredPrimitive: row.required_primitive,
-        judgingText: row.judging_text,
-        opportunityScore: row.opportunity_score,
-        tags: parseStringArray(row.tags),
-      })),
+      activeHackathons: hackathons.rows
+        .map((row) => ({
+          name: row.name,
+          url: row.url,
+          platform: row.platform,
+          endsAt: row.ends_at?.toISOString() ?? null,
+          opportunityScore: row.opportunity_score,
+          reason: row.reason,
+          tags: parseStringArray(row.tags),
+        }))
+        .filter((item) => matchesFocus([item.name, item.url, item.reason, ...item.tags], normalizedChains))
+        .slice(0, 8),
+      activeBounties: bounties.rows
+        .map((row) => ({
+          hackathonName: row.hackathon_name,
+          hackathonUrl: row.hackathon_url,
+          trackName: row.track_name,
+          sponsor: row.sponsor,
+          prize: row.prize,
+          requiredPrimitive: row.required_primitive,
+          judgingText: row.judging_text,
+          opportunityScore: row.opportunity_score,
+          tags: parseStringArray(row.tags),
+        }))
+        .filter((item) =>
+          matchesFocus(
+            [
+              item.hackathonName,
+              item.hackathonUrl,
+              item.trackName,
+              item.sponsor ?? "",
+              item.requiredPrimitive,
+              item.judgingText,
+              ...item.tags,
+            ],
+            normalizedChains,
+          ),
+        )
+        .slice(0, 12),
       minedProblems: minedProblems.rows.map((row) => ({
         chain: row.chain,
         problem: row.problem,
@@ -1057,6 +1076,22 @@ export async function listWinnerPatterns(limit = 16): Promise<WinnerPattern[]> {
 function parseStringArray(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   return value.filter((item): item is string => typeof item === "string");
+}
+
+function matchesFocus(values: string[], normalizedChains: string[]): boolean {
+  if (!normalizedChains.length) return true;
+  const haystack = values.join(" ").toLowerCase();
+  const aliases: Record<string, string[]> = {
+    ethereum: ["ethereum", "ethglobal", "ethonline", "evm", "1inch", "uniswap", "worldcoin", "polygon", "chainlink"],
+    eth: ["ethereum", "ethglobal", "ethonline", "evm", "1inch", "uniswap"],
+    solana: ["solana", "superteam", "colosseum", "spl", "anchor", "metaplex", "meteora", "jupiter", "helius"],
+    base: ["base", "coinbase", "onchainkit", "farcaster", "mini app", "smart wallet"],
+    monad: ["monad", "parallel evm"],
+  };
+  return normalizedChains.some((chain) => {
+    const terms = aliases[chain] ?? [chain];
+    return terms.some((term) => haystack.includes(term));
+  });
 }
 
 function extractRejectedReason(rawIdea: unknown): string {

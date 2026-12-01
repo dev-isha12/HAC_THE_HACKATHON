@@ -2,6 +2,7 @@ import type { ChainProblem, FetchedSource, IdeaCard, RadarMemoryContext, RadarRe
 import { getRealEnv } from "./env";
 import { buildIdeaPlan, formatIdeaPlan } from "./idea-planner";
 import { formatPredictionLessons } from "./prediction-lessons";
+import { STRATEGY_PROFILE_COPY } from "./strategy-profiles";
 
 type OpenAiSynthesis = {
   problems: ChainProblem[];
@@ -104,6 +105,9 @@ ${request.hackathonContext || "No specific hackathon supplied. Focus on active o
 
 Focus chains:
 ${request.focusChains.join(", ") || "Any Web3 chain"}
+
+Strategy profile:
+${STRATEGY_PROFILE_COPY[request.strategyProfile]}
 
 Research sources:
 ${sourcePack}

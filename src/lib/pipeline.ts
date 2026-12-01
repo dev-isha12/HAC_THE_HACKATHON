@@ -6,6 +6,7 @@ import { persistRadarResult } from "./memory";
 import { synthesizeWithOpenAI, getOpenAiModel } from "./openai";
 import { discoverJinaSources, isJinaEnabled } from "./source-discovery";
 import { selectSources } from "./source-registry";
+import { inferStrategyProfile } from "./strategy-profiles";
 import type { RadarRequest, RadarResult, SourceSeed } from "./types";
 import { getJevModel } from "./jev";
 
@@ -66,12 +67,14 @@ export async function runRadar(rawRequest: Partial<RadarRequest>): Promise<Radar
 }
 
 function normalizeRequest(raw: Partial<RadarRequest>): RadarRequest {
+  const focusChains = normalizeStringArray(raw.focusChains).slice(0, 8);
   return {
     builderProfile: normalizeText(raw.builderProfile, "Solo builder. Strong at Next.js, AI agents, and Web3 prototypes."),
     hackathonContext: normalizeText(raw.hackathonContext, "Find active online Web3 hackathon ideas with strong sponsor or ecosystem fit."),
-    focusChains: normalizeStringArray(raw.focusChains).slice(0, 8),
+    focusChains: focusChains.length ? focusChains : ["Ethereum"],
     customSources: normalizeStringArray(raw.customSources).filter(isLikelyUrl).slice(0, 8),
     maxSources: clampInteger(raw.maxSources, 8, 30, 18),
+    strategyProfile: raw.strategyProfile ?? inferStrategyProfile(focusChains.length ? focusChains : ["Ethereum"]),
   };
 }
 

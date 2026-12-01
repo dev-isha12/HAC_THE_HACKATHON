@@ -101,6 +101,7 @@ export type RadarRequest = {
   focusChains: string[];
   customSources: string[];
   maxSources: number;
+  strategyProfile: "ethereum" | "solana" | "base" | "monad" | "mixed";
   smokeMode?: boolean;
 };
 
