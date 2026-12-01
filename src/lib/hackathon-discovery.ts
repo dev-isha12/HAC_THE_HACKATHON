@@ -12,6 +12,7 @@ type RawHackathon = {
   startsAt: string | null;
   endsAt: string | null;
   mode: HackathonOpportunity["mode"];
+  eventType?: HackathonOpportunity["eventType"];
   location: string | null;
   prizePool: string | null;
   tags: string[];
@@ -202,6 +203,7 @@ async function discoverWithJina(warnings: string[]): Promise<RawHackathon[]> {
           startsAt: null,
           endsAt: null,
           mode: /online|virtual|async/i.test(url) ? "online" : "unknown",
+          eventType: /bounty|earn/i.test(url) ? "bounty" : /online|virtual|async/i.test(url) ? "online" : "unknown",
           location: null,
           prizePool: null,
           tags: title.toLowerCase().split(/\s+/).filter((word) => word.length > 3).slice(0, 8),
@@ -219,11 +221,14 @@ function toOpportunity(raw: RawHackathon): HackathonOpportunity {
   const now = new Date().toISOString();
   const name = normalizeHackathonName(raw.name, raw.url, raw.platform);
   const text = `${name} ${raw.description} ${raw.tags.join(" ")} ${raw.url}`.toLowerCase();
+  const eventType = raw.eventType ?? inferEventType(text, raw.mode);
+  const onlineEligible = isOnlineEligible(eventType, raw.mode, text, raw.platform);
+  const strategicUse: HackathonOpportunity["strategicUse"] = onlineEligible ? "target" : "trend";
   const web3Matches = WEB3_KEYWORDS.filter((keyword) => text.includes(keyword));
   const chains = Object.entries(CHAIN_KEYWORDS)
     .filter(([, keywords]) => keywords.some((keyword) => text.includes(keyword)))
     .map(([chain]) => chain);
-  const onlineBonus = raw.mode === "online" ? 22 : raw.mode === "hybrid" ? 14 : raw.mode === "unknown" ? 8 : 0;
+  const onlineBonus = onlineEligible ? 26 : eventType === "conference" || eventType === "irl" ? -28 : 0;
   const web3Bonus = Math.min(32, web3Matches.length * 7);
   const chainBonus = Math.min(20, chains.length * 8);
   const prizeBonus = raw.prizePool ? 12 : 0;
@@ -232,7 +237,7 @@ function toOpportunity(raw: RawHackathon): HackathonOpportunity {
   const score = clampScore(20 + onlineBonus + web3Bonus + chainBonus + prizeBonus + deadlineBonus + platformBonus);
 
   const reasonParts = [
-    raw.mode === "online" ? "online-friendly" : raw.mode,
+    onlineEligible ? `${eventType} eligible` : `${eventType} trend-only`,
     web3Matches.length ? `${web3Matches.slice(0, 4).join(", ")} signal` : "weak web3 signal",
     chains.length ? `${chains.join("/")} fit` : "chain fit unclear",
     raw.prizePool ? `prize: ${raw.prizePool}` : "prize unknown",
@@ -248,6 +253,9 @@ function toOpportunity(raw: RawHackathon): HackathonOpportunity {
     startsAt: raw.startsAt,
     endsAt: raw.endsAt,
     mode: raw.mode,
+    eventType,
+    onlineEligible,
+    strategicUse,
     location: raw.location,
     prizePool: raw.prizePool,
     chains: chains.length ? chains : inferChainsFromTags(raw.tags),
@@ -330,6 +338,33 @@ function scoreDeadline(endsAt: string | null): number {
   if (days <= 45) return 18;
   if (days <= 120) return 12;
   return 4;
+}
+
+function inferEventType(
+  text: string,
+  mode: HackathonOpportunity["mode"],
+): HackathonOpportunity["eventType"] {
+  if (/async hackathon|async|online hackathon|virtual|remote/.test(text)) return "async";
+  if (/bounty|bounties|earn|quest|challenge/.test(text)) return "bounty";
+  if (/grant|grants/.test(text)) return "grant";
+  if (/conference|summit|pragma|breakpoint/.test(text)) return "conference";
+  if (/irl|in person|in-person|city|venue|cannes|taipei|nyc|new york|lisbon|tokyo|mumbai|buenos aires/.test(text)) return "irl";
+  if (mode === "online") return "online";
+  if (mode === "hybrid") return "online";
+  return "unknown";
+}
+
+function isOnlineEligible(
+  eventType: HackathonOpportunity["eventType"],
+  mode: HackathonOpportunity["mode"],
+  text: string,
+  platform: HackathonOpportunity["platform"],
+): boolean {
+  if (eventType === "async" || eventType === "online" || eventType === "bounty" || eventType === "grant") return true;
+  if (mode === "online" || mode === "hybrid") return true;
+  if (/superteam|earn|bounty|quest|online|async|virtual|remote|hackathons\.solana/.test(text)) return true;
+  if (platform === "DoraHacks" && !/irl|in-person|conference/.test(text)) return true;
+  return false;
 }
 
 function parseLocation(value: unknown): string | null {

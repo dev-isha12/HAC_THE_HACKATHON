@@ -243,6 +243,9 @@ export type HackathonOpportunity = {
   startsAt: string | null;
   endsAt: string | null;
   mode: "online" | "offline" | "hybrid" | "unknown";
+  eventType: "async" | "online" | "bounty" | "grant" | "irl" | "conference" | "unknown";
+  onlineEligible: boolean;
+  strategicUse: "target" | "trend";
   location: string | null;
   prizePool: string | null;
   chains: string[];

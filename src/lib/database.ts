@@ -398,6 +398,8 @@ export async function getRadarMemoryContext(focusChains: string[] = []): Promise
         `select name, url, platform, ends_at, opportunity_score, reason, tags
         from hackathon_opportunities
         where (ends_at is null or ends_at > now())
+          and online_eligible = true
+          and strategic_use = 'target'
         order by opportunity_score desc, ends_at asc nulls last
         limit 8`,
       ),
@@ -543,9 +545,10 @@ export async function persistHackathonOpportunities(items: HackathonOpportunity[
     for (const item of items) {
       await client.query(
         `insert into hackathon_opportunities (
-          id, name, url, platform, source, description, starts_at, ends_at, mode, location,
-          prize_pool, chains, tags, opportunity_score, reason, discovered_at, last_checked_at
-        ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+          id, name, url, platform, source, description, starts_at, ends_at, mode, event_type,
+          online_eligible, strategic_use, location, prize_pool, chains, tags, opportunity_score,
+          reason, discovered_at, last_checked_at
+        ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
         on conflict (id) do update set
           name = excluded.name,
           url = excluded.url,
@@ -555,6 +558,9 @@ export async function persistHackathonOpportunities(items: HackathonOpportunity[
           starts_at = excluded.starts_at,
           ends_at = excluded.ends_at,
           mode = excluded.mode,
+          event_type = excluded.event_type,
+          online_eligible = excluded.online_eligible,
+          strategic_use = excluded.strategic_use,
           location = excluded.location,
           prize_pool = excluded.prize_pool,
           chains = excluded.chains,
@@ -572,6 +578,9 @@ export async function persistHackathonOpportunities(items: HackathonOpportunity[
           item.startsAt,
           item.endsAt,
           item.mode,
+          item.eventType,
+          item.onlineEligible,
+          item.strategicUse,
           item.location,
           item.prizePool,
           json(item.chains),
@@ -617,6 +626,9 @@ export async function listTopHackathons(limit = 8): Promise<HackathonOpportunity
     starts_at: Date | null;
     ends_at: Date | null;
     mode: HackathonOpportunity["mode"];
+    event_type: HackathonOpportunity["eventType"];
+    online_eligible: boolean;
+    strategic_use: HackathonOpportunity["strategicUse"];
     location: string | null;
     prize_pool: string | null;
     chains: unknown;
@@ -627,12 +639,17 @@ export async function listTopHackathons(limit = 8): Promise<HackathonOpportunity
     last_checked_at: Date;
   }>(
     `select
-      id, name, url, platform, source, description, starts_at, ends_at, mode, location,
-      prize_pool, chains, tags, opportunity_score, reason, discovered_at, last_checked_at
+      id, name, url, platform, source, description, starts_at, ends_at, mode, event_type,
+      online_eligible, strategic_use, location, prize_pool, chains, tags, opportunity_score,
+      reason, discovered_at, last_checked_at
     from hackathon_opportunities
     where (ends_at is null or ends_at > now())
+      and online_eligible = true
+      and strategic_use = 'target'
       and lower(name) not in ('ethglobal.com', 'events', 'upcoming', 'past')
       and url !~* '\\.(png|jpg|jpeg|gif|webp|svg|ico)(\\?|$)'
+      and url !~* 'hackathons\\.solana\\.com/?$'
+      and url !~* 'hackathons\\.solana\\.com/(hackathons|themes)/?$'
       and url ~* '(hack|devpost|ethglobal|dorahacks|colosseum|encode|superteam|bounty|earn|event)'
     order by opportunity_score desc, ends_at asc nulls last
     limit $1`,
@@ -649,6 +666,9 @@ export async function listTopHackathons(limit = 8): Promise<HackathonOpportunity
     startsAt: row.starts_at?.toISOString() ?? null,
     endsAt: row.ends_at?.toISOString() ?? null,
     mode: row.mode,
+    eventType: row.event_type,
+    onlineEligible: row.online_eligible,
+    strategicUse: row.strategic_use,
     location: row.location,
     prizePool: row.prize_pool,
     chains: parseStringArray(row.chains),
@@ -1004,6 +1024,9 @@ async function ensureSchema(db: Pool): Promise<void> {
       starts_at timestamptz,
       ends_at timestamptz,
       mode text not null,
+      event_type text not null default 'unknown',
+      online_eligible boolean not null default false,
+      strategic_use text not null default 'trend',
       location text,
       prize_pool text,
       chains jsonb not null,
@@ -1013,6 +1036,10 @@ async function ensureSchema(db: Pool): Promise<void> {
       discovered_at timestamptz not null,
       last_checked_at timestamptz not null
     );
+
+    alter table hackathon_opportunities add column if not exists event_type text not null default 'unknown';
+    alter table hackathon_opportunities add column if not exists online_eligible boolean not null default false;
+    alter table hackathon_opportunities add column if not exists strategic_use text not null default 'trend';
 
     create table if not exists problem_evidence (
       id text primary key,
@@ -1069,6 +1096,7 @@ async function ensureSchema(db: Pool): Promise<void> {
     create index if not exists knowledge_items_published_idx on knowledge_items(published_at desc);
     create index if not exists hackathon_opportunities_score_idx on hackathon_opportunities(opportunity_score desc);
     create index if not exists hackathon_opportunities_ends_at_idx on hackathon_opportunities(ends_at asc);
+    create index if not exists hackathon_opportunities_online_idx on hackathon_opportunities(online_eligible, strategic_use);
     create index if not exists problem_evidence_chain_idx on problem_evidence(lower(chain));
     create index if not exists problem_evidence_created_idx on problem_evidence(created_at desc);
     create index if not exists chain_problem_clusters_rank_idx on chain_problem_clusters(severity, evidence_count desc);
