@@ -206,6 +206,15 @@ export type RadarMemoryContext = {
     buildBehaviorSignals: string[];
     confidence: string;
   }>;
+  sponsorIntelligence: Array<{
+    sponsor: string;
+    ecosystem: string;
+    apis: string[];
+    whatTheyReward: string[];
+    pastWinnerExamples: string[];
+    currentNarratives: string[];
+    confidence: string;
+  }>;
 };
 
 export type KnowledgeCandidate = {
@@ -363,5 +372,27 @@ export type BountyRefreshResult = {
   tracksFound: number;
   tracksStored: number;
   top: BountyTrack[];
+  warnings: string[];
+};
+
+export type SponsorIntelligence = {
+  id: string;
+  sponsor: string;
+  ecosystem: "Ethereum" | "Solana" | "Base" | "Monad" | "Multi-chain";
+  apis: string[];
+  whatTheyReward: string[];
+  pastWinnerExamples: string[];
+  docsOrBlogSources: string[];
+  currentNarratives: string[];
+  confidence: "low" | "medium" | "high";
+  discoveredAt: string;
+  lastCheckedAt: string;
+};
+
+export type SponsorRefreshResult = {
+  runId: string;
+  sponsorsScanned: number;
+  stored: number;
+  top: SponsorIntelligence[];
   warnings: string[];
 };

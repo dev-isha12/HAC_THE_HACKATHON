@@ -1,0 +1,22 @@
+import { listSponsorIntelligence } from "@/lib/database";
+
+let cached: { expiresAt: number; value: unknown } | null = null;
+
+export async function GET() {
+  try {
+    if (cached && cached.expiresAt > Date.now()) {
+      return Response.json(cached.value, {
+        headers: { "Cache-Control": "public, max-age=60, stale-while-revalidate=300" },
+      });
+    }
+    const sponsors = await listSponsorIntelligence(18);
+    const value = { sponsors };
+    cached = { value, expiresAt: Date.now() + 60_000 };
+    return Response.json(value, {
+      headers: { "Cache-Control": "public, max-age=60, stale-while-revalidate=300" },
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unknown sponsor lookup failure";
+    return Response.json({ error: message, sponsors: [] }, { status: 500 });
+  }
+}

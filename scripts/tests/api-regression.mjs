@@ -53,6 +53,9 @@ assert.equal(Array.isArray(problems.problems), true);
 const winners = await getJson("/api/winners");
 assert.equal(Array.isArray(winners.patterns), true);
 
+const sponsors = await getJson("/api/sponsors");
+assert.equal(Array.isArray(sponsors.sponsors), true);
+
 console.log(
   JSON.stringify(
     {
@@ -63,6 +66,7 @@ console.log(
       bounties: bounties.bounties.length,
       problems: problems.problems.length,
       winnerPatterns: winners.patterns.length,
+      sponsors: sponsors.sponsors.length,
     },
     null,
     2,

@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, ReactNode, useEffect, useMemo, useState } from "react";
-import type { BountyTrack, ChainProblemCluster, HackathonOpportunity, KnowledgeStat, RadarResult, RankedIdea, RecentRun, WinnerPattern } from "@/lib/types";
+import type { BountyTrack, ChainProblemCluster, HackathonOpportunity, KnowledgeStat, RadarResult, RankedIdea, RecentRun, SponsorIntelligence, WinnerPattern } from "@/lib/types";
 
 const DEFAULT_CHAINS = "Ethereum";
 
@@ -23,6 +23,7 @@ export function RadarConsole() {
   const [bounties, setBounties] = useState<BountyTrack[]>([]);
   const [problemClusters, setProblemClusters] = useState<ChainProblemCluster[]>([]);
   const [winnerPatterns, setWinnerPatterns] = useState<WinnerPattern[]>([]);
+  const [sponsors, setSponsors] = useState<SponsorIntelligence[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -38,6 +39,7 @@ export function RadarConsole() {
     void loadBounties();
     void loadProblems();
     void loadWinnerPatterns();
+    void loadSponsors();
   }, []);
 
   async function loadRecentRuns() {
@@ -100,6 +102,16 @@ export function RadarConsole() {
     }
   }
 
+  async function loadSponsors() {
+    try {
+      const response = await fetch("/api/sponsors");
+      const json = await response.json();
+      if (response.ok) setSponsors((json.sponsors ?? []) as SponsorIntelligence[]);
+    } catch {
+      setSponsors([]);
+    }
+  }
+
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setIsLoading(true);
@@ -130,6 +142,7 @@ export function RadarConsole() {
       await loadBounties();
       await loadProblems();
       await loadWinnerPatterns();
+      await loadSponsors();
     } catch (runError) {
       setError(runError instanceof Error ? runError.message : "Unknown error");
     } finally {
@@ -267,6 +280,7 @@ export function RadarConsole() {
       <BountyPanel bounties={bounties} />
       <ProblemPanel problems={problemClusters} />
       <WinnerPatternPanel patterns={winnerPatterns} />
+      <SponsorPanel sponsors={sponsors} />
       <KnowledgeStats stats={knowledgeStats} />
     </div>
   );
@@ -542,6 +556,44 @@ function WinnerPatternPanel({ patterns }: { patterns: WinnerPattern[] }) {
             >
               Source
             </a>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function SponsorPanel({ sponsors }: { sponsors: SponsorIntelligence[] }) {
+  if (!sponsors.length) return null;
+
+  return (
+    <section className="rounded-3xl border border-neutral-200 bg-white p-5 shadow-sm dark:border-neutral-800 dark:bg-neutral-950">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold text-neutral-950 dark:text-neutral-50">Sponsor intelligence</h2>
+          <p className="mt-1 text-sm leading-6 text-neutral-600 dark:text-neutral-400">
+            Ethereum/EVM sponsor APIs, reward patterns, and current narratives for bounty-first ideas.
+          </p>
+        </div>
+        <span className="rounded-full bg-neutral-100 px-3 py-1 text-xs font-medium text-neutral-600 dark:bg-neutral-900 dark:text-neutral-300">
+          {sponsors.length} sponsors
+        </span>
+      </div>
+      <div className="mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+        {sponsors.slice(0, 6).map((sponsor) => (
+          <article key={sponsor.id} className="rounded-2xl border border-neutral-200 p-4 dark:border-neutral-800">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-semibold text-neutral-950 dark:text-neutral-50">{sponsor.sponsor}</h3>
+              <span className="rounded-full bg-neutral-950 px-2.5 py-1 text-xs font-medium text-white dark:bg-neutral-50 dark:text-neutral-950">
+                {sponsor.confidence}
+              </span>
+            </div>
+            <p className="mt-2 line-clamp-2 text-sm leading-6 text-neutral-600 dark:text-neutral-400">
+              APIs: {sponsor.apis.slice(0, 5).join(", ") || "unknown"}
+            </p>
+            <p className="mt-2 line-clamp-2 text-xs leading-5 text-neutral-500">
+              Rewards: {sponsor.whatTheyReward.slice(0, 2).join("; ") || "unknown from current sources"}
+            </p>
           </article>
         ))}
       </div>

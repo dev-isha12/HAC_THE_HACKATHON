@@ -251,6 +251,18 @@ function formatMemoryContext(memory: RadarMemoryContext): string {
     );
   }
 
+  if (memory.sponsorIntelligence.length) {
+    sections.push(
+      [
+        "Ethereum/EVM sponsor intelligence. Use this to make sponsor-fit precise:",
+        ...memory.sponsorIntelligence.map(
+          (item) =>
+            `- ${item.sponsor} (${item.ecosystem}) | APIs=${item.apis.join(", ")} | rewards=${item.whatTheyReward.join("; ")} | narratives=${item.currentNarratives.join("; ")} | examples=${item.pastWinnerExamples.join("; ")} | confidence=${item.confidence}`,
+        ),
+      ].join("\n"),
+    );
+  }
+
   if (memory.minedProblems.length) {
     sections.push(
       [

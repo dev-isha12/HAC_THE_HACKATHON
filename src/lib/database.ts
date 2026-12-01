@@ -10,6 +10,7 @@ import type {
   RadarMemoryContext,
   RadarResult,
   RecentRun,
+  SponsorIntelligence,
   WinnerPattern,
 } from "./types";
 
@@ -315,6 +316,7 @@ export async function getRadarMemoryContext(focusChains: string[] = []): Promise
     activeBounties: [],
     minedProblems: [],
     winnerPatterns: [],
+    sponsorIntelligence: [],
   };
 
   const db = getPool();
@@ -324,7 +326,7 @@ export async function getRadarMemoryContext(focusChains: string[] = []): Promise
     await ensureSchema(db);
 
     const normalizedChains = focusChains.map((chain) => chain.toLowerCase());
-    const [recommendations, rejected, problems, knowledge, hackathons, bounties, minedProblems, winnerPatterns] = await Promise.all([
+    const [recommendations, rejected, problems, knowledge, hackathons, bounties, minedProblems, winnerPatterns, sponsors] = await Promise.all([
       db.query<{
         title: string;
         score: number | null;
@@ -458,6 +460,24 @@ export async function getRadarMemoryContext(focusChains: string[] = []): Promise
         limit 16`,
         [normalizedChains],
       ),
+      db.query<{
+        sponsor: string;
+        ecosystem: string;
+        apis: unknown;
+        what_they_reward: unknown;
+        past_winner_examples: unknown;
+        current_narratives: unknown;
+        confidence: string;
+      }>(
+        `select sponsor, ecosystem, apis, what_they_reward, past_winner_examples, current_narratives, confidence
+        from sponsor_intelligence
+        where ($1::text[] = '{}'::text[] or lower(ecosystem) = any($1::text[]) or ecosystem = 'Multi-chain')
+        order by
+          case confidence when 'high' then 3 when 'medium' then 2 else 1 end desc,
+          last_checked_at desc
+        limit 18`,
+        [normalizedChains],
+      ),
     ]);
 
     return {
@@ -544,6 +564,15 @@ export async function getRadarMemoryContext(focusChains: string[] = []): Promise
         sponsorSignals: parseStringArray(row.sponsor_signals),
         onlinePresenceSignals: parseStringArray(row.online_presence_signals),
         buildBehaviorSignals: parseStringArray(row.build_behavior_signals),
+        confidence: row.confidence,
+      })),
+      sponsorIntelligence: sponsors.rows.map((row) => ({
+        sponsor: row.sponsor,
+        ecosystem: row.ecosystem,
+        apis: parseStringArray(row.apis),
+        whatTheyReward: parseStringArray(row.what_they_reward),
+        pastWinnerExamples: parseStringArray(row.past_winner_examples),
+        currentNarratives: parseStringArray(row.current_narratives),
         confidence: row.confidence,
       })),
     };
@@ -1073,6 +1102,95 @@ export async function listWinnerPatterns(limit = 16): Promise<WinnerPattern[]> {
   }));
 }
 
+export async function persistSponsorIntelligence(items: SponsorIntelligence[]): Promise<number> {
+  const db = getPool();
+  if (!db || !items.length) return 0;
+  await ensureSchema(db);
+  let stored = 0;
+  const client = await db.connect();
+  try {
+    await client.query("begin");
+    for (const item of items) {
+      await client.query(
+        `insert into sponsor_intelligence (
+          id, sponsor, ecosystem, apis, what_they_reward, past_winner_examples,
+          docs_or_blog_sources, current_narratives, confidence, discovered_at, last_checked_at
+        ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+        on conflict (id) do update set
+          apis = excluded.apis,
+          what_they_reward = excluded.what_they_reward,
+          past_winner_examples = excluded.past_winner_examples,
+          docs_or_blog_sources = excluded.docs_or_blog_sources,
+          current_narratives = excluded.current_narratives,
+          confidence = excluded.confidence,
+          last_checked_at = excluded.last_checked_at`,
+        [
+          item.id,
+          item.sponsor,
+          item.ecosystem,
+          json(item.apis),
+          json(item.whatTheyReward),
+          json(item.pastWinnerExamples),
+          json(item.docsOrBlogSources),
+          json(item.currentNarratives),
+          item.confidence,
+          item.discoveredAt,
+          item.lastCheckedAt,
+        ],
+      );
+      stored += 1;
+    }
+    await client.query("commit");
+    return stored;
+  } catch (error) {
+    await client.query("rollback");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+export async function listSponsorIntelligence(limit = 18): Promise<SponsorIntelligence[]> {
+  const db = getPool();
+  if (!db) return [];
+  await ensureSchema(db);
+  const result = await db.query<{
+    id: string;
+    sponsor: string;
+    ecosystem: SponsorIntelligence["ecosystem"];
+    apis: unknown;
+    what_they_reward: unknown;
+    past_winner_examples: unknown;
+    docs_or_blog_sources: unknown;
+    current_narratives: unknown;
+    confidence: SponsorIntelligence["confidence"];
+    discovered_at: Date;
+    last_checked_at: Date;
+  }>(
+    `select *
+    from sponsor_intelligence
+    order by
+      case confidence when 'high' then 3 when 'medium' then 2 else 1 end desc,
+      last_checked_at desc
+    limit $1`,
+    [Math.max(1, Math.min(60, limit))],
+  );
+
+  return result.rows.map((row) => ({
+    id: row.id,
+    sponsor: row.sponsor,
+    ecosystem: row.ecosystem,
+    apis: parseStringArray(row.apis),
+    whatTheyReward: parseStringArray(row.what_they_reward),
+    pastWinnerExamples: parseStringArray(row.past_winner_examples),
+    docsOrBlogSources: parseStringArray(row.docs_or_blog_sources),
+    currentNarratives: parseStringArray(row.current_narratives),
+    confidence: row.confidence,
+    discoveredAt: row.discovered_at.toISOString(),
+    lastCheckedAt: row.last_checked_at.toISOString(),
+  }));
+}
+
 function parseStringArray(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   return value.filter((item): item is string => typeof item === "string");
@@ -1278,6 +1396,20 @@ async function ensureSchema(db: Pool): Promise<void> {
       last_checked_at timestamptz not null
     );
 
+    create table if not exists sponsor_intelligence (
+      id text primary key,
+      sponsor text not null,
+      ecosystem text not null,
+      apis jsonb not null,
+      what_they_reward jsonb not null,
+      past_winner_examples jsonb not null,
+      docs_or_blog_sources jsonb not null,
+      current_narratives jsonb not null,
+      confidence text not null,
+      discovered_at timestamptz not null,
+      last_checked_at timestamptz not null
+    );
+
     alter table winner_patterns add column if not exists event_date timestamptz;
 
     create index if not exists radar_runs_created_at_idx on radar_runs(created_at desc);
@@ -1297,6 +1429,8 @@ async function ensureSchema(db: Pool): Promise<void> {
     create index if not exists winner_patterns_ecosystem_idx on winner_patterns(lower(ecosystem));
     create index if not exists winner_patterns_confidence_idx on winner_patterns(confidence, last_checked_at desc);
     create index if not exists winner_patterns_event_date_idx on winner_patterns(event_date desc);
+    create index if not exists sponsor_intelligence_ecosystem_idx on sponsor_intelligence(lower(ecosystem));
+    create index if not exists sponsor_intelligence_confidence_idx on sponsor_intelligence(confidence, last_checked_at desc);
   `);
 
   schemaReady = true;
