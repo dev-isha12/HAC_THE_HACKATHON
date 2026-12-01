@@ -8,6 +8,7 @@ export const FIXTURES = [
     name: "Unite DeFi 2025",
     cutoffDate: "2025-07-24",
     organizer: "ETHGlobal + 1inch",
+    sponsors: ["1inch"],
     preEventBrief:
       "Online DeFi hackathon sponsored by 1inch. Tracks focus on 1inch cross-chain swaps across non-EVM/EVM ecosystems, limit order protocol hooks/extensions, and complete apps using 1inch APIs. Mission: expand non-custodial infrastructure, atomic swaps, cross-chain solutions, and user-facing DeFi.",
     knownContextBefore:
@@ -69,6 +70,7 @@ export const FIXTURES = [
     name: "ETHGlobal Cannes 2025",
     cutoffDate: "2025-07-03",
     organizer: "ETHGlobal",
+    sponsors: ["1inch", "World", "Polygon", "Uniswap"],
     preEventBrief:
       "IRL ETHGlobal hackathon in Cannes. Broad Web3 tracks likely include AI, DeFi, NFTs, privacy, crypto consumer, Layer 2s, interoperability, and public goods. ETHGlobal judges historically reward clear demos, strong sponsor integrations, and ideas understandable in a short finalist demo.",
     knownContextBefore: [
@@ -122,6 +124,7 @@ export const FIXTURES = [
     name: "ETHGlobal Taipei 2025",
     cutoffDate: "2025-04-17",
     organizer: "ETHGlobal",
+    sponsors: ["1inch", "World", "Polygon", "Uniswap"],
     preEventBrief:
       "First ETHGlobal Taipei hackathon with 700+ attendees, 200K+ prizes, and sponsors including 1inch, Worldcoin, Polygon, and Uniswap. Broad Web3 tracks and finalist demos expected. Strong potential for AI-powered DeFi, payments, local currency/consumer crypto, identity/privacy, and prediction markets.",
     knownContextBefore: [
@@ -182,6 +185,7 @@ export const FIXTURES = [
     name: "Solana Cypherpunk 2025",
     cutoffDate: "2025-01-01",
     organizer: "Colosseum / Solana",
+    sponsors: ["Solana", "Superteam"],
     preEventBrief:
       "Global online Solana hackathon. Likely strong fit for privacy, security, censorship resistance, payments, wallets, consumer apps, DePIN, DeFi, and Solana-native performance demos.",
     knownContextBefore: [
@@ -203,6 +207,7 @@ export const FIXTURES = [
     name: "Solana Breakout 2025",
     cutoffDate: "2025-01-01",
     organizer: "Colosseum / Solana",
+    sponsors: ["Solana", "Superteam"],
     preEventBrief:
       "Global online Solana hackathon. Likely strong fit for consumer apps, payments, mobile, trading, DeFi, infrastructure, and Solana-specific developer tooling.",
     knownContextBefore: [
@@ -294,6 +299,7 @@ export async function generateIdeas(fixture, strategy = STRATEGIES.circumstance)
     (getRealEnv("AZURE_OPENAI_API_KEY") ? "https://neatlogs-projects.openai.azure.com/openai/v1" : "https://api.openai.com/v1");
   const model = getRealEnv("AZURE_OPENAI_MODEL") || getRealEnv("OPENAI_MODEL") || "gpt-5.5";
   const cutoffWinnerPatterns = await loadCutoffWinnerPatterns(fixture.cutoffDate);
+  const sponsorContext = await loadSponsorIntelligence(fixture.sponsors ?? []);
 
   const requestBody = {
       model,
@@ -321,6 +327,9 @@ ${formatBountyTracks(fixture.bountyTracksBefore)}
 
 Cutoff-valid historical winner patterns from DB:
 ${formatCutoffWinnerPatterns(cutoffWinnerPatterns)}
+
+Sponsor capability context from DB:
+${formatSponsorIntelligence(sponsorContext)}
 
 Task:
 Generate exactly 5 project ideas that could plausibly win this hackathon.
@@ -370,6 +379,34 @@ Return JSON:
   if (!content) throw new Error("OpenAI returned no content");
   const parsed = JSON.parse(content);
   return Array.isArray(parsed.ideas) ? parsed.ideas.slice(0, 5) : [];
+}
+
+async function loadSponsorIntelligence(sponsors) {
+  const databaseUrl = getRealEnv("DATABASE_URL");
+  if (!databaseUrl || !sponsors.length) return [];
+  const pool = new Pool({
+    connectionString: normalizePostgresConnectionString(databaseUrl),
+    ssl: process.env.DATABASE_SSL === "false" ? false : { rejectUnauthorized: false },
+    max: 1,
+  });
+  try {
+    const normalized = sponsors.map((sponsor) => sponsor.toLowerCase());
+    const result = await pool.query(
+      `select sponsor, ecosystem, apis, what_they_reward, past_winner_examples, current_narratives, confidence
+       from sponsor_intelligence
+       where lower(sponsor) = any($1::text[])
+       order by
+        case confidence when 'high' then 3 when 'medium' then 2 else 1 end desc,
+        last_checked_at desc
+       limit 12`,
+      [normalized],
+    );
+    return result.rows;
+  } catch {
+    return [];
+  } finally {
+    await pool.end();
+  }
 }
 
 async function loadCutoffWinnerPatterns(cutoffDate) {
@@ -455,6 +492,29 @@ function formatBountyTracks(tracks = []) {
         `  judgingText: ${track.judgingText}`,
       ].join("\n"),
     )
+    .join("\n");
+}
+
+function formatSponsorIntelligence(sponsors = []) {
+  if (!sponsors.length) return "No sponsor intelligence found in DB for this fixture.";
+  return sponsors
+    .map((sponsor) => {
+      const apis = parsePgArray(sponsor.apis).join(", ");
+      const rewards = parsePgArray(sponsor.what_they_reward).join("; ");
+      const examples = parsePgArray(sponsor.past_winner_examples).join("; ");
+      const narratives = parsePgArray(sponsor.current_narratives).join("; ");
+      return [
+        `- ${sponsor.sponsor} (${sponsor.ecosystem})`,
+        apis ? `  APIs: ${apis}` : "",
+        rewards ? `  rewards: ${rewards}` : "",
+        examples ? `  pastWinnerExamples: ${examples}` : "",
+        narratives ? `  currentNarratives: ${narratives}` : "",
+        `  confidence: ${sponsor.confidence}`,
+        "  note: Treat as sponsor capability context; do not treat as judge-specific evidence unless it explicitly says so.",
+      ]
+        .filter(Boolean)
+        .join("\n");
+    })
     .join("\n");
 }
 

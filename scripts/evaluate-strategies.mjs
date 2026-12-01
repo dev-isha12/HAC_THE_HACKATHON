@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import { FIXTURES, STRATEGIES, generateIdeas, evaluate } from "./evaluate-past-hackathon.mjs";
 
+const SCORABLE_FIXTURES = FIXTURES.filter((fixture) => !fixture.pendingWinnerData);
+
 function missedPatternCounts(results) {
   const counts = new Map();
   for (const result of results) {
@@ -31,7 +33,7 @@ function deriveLessons(strategyResults) {
 async function runStrategy(strategyId) {
   const strategy = STRATEGIES[strategyId];
   const results = [];
-  for (const fixture of FIXTURES) {
+  for (const fixture of SCORABLE_FIXTURES) {
     const ideas = await generateIdeas(fixture, strategy);
     const result = evaluate(fixture, ideas);
     result.strategyId = strategyId;
