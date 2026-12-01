@@ -1,5 +1,6 @@
 export const PREDICTION_LESSONS = [
-  "Treat sponsor track wording as binding. If a track names a protocol/API/chain, propose direct implementations, not adjacent apps.",
+  "Primary rule: sponsor/bounty track wording is binding. If a track names a protocol/API/chain, propose direct implementations of that exact surface, not adjacent apps.",
+  "Generate ideas from exact bounty tracks before mined chain problems. Problems support the pitch; bounties decide fit.",
   "Direct sponsor API/protocol integration usually beats broad generic products when sponsor tracks are explicit.",
   "Concrete infrastructure integrations beat broad generic DeFi assistants.",
   "For broad ETHGlobal-style events, cover the active narratives explicitly: consumer/social/payment, privacy/security, cross-chain, AI/DeFi, and simple demos with clear user stories.",

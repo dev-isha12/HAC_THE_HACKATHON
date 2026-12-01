@@ -20,6 +20,26 @@ export const FIXTURES = [
         "Pre-event circumstance: limit-order protocol hooks/extensions were a direct sponsor ask, not a side theme.",
         "No need to invent judges; judge blog evidence is unknown from current fixture.",
       ],
+    bountyTracksBefore: [
+      {
+        trackName: "Cross-chain swaps",
+        sponsor: "1inch",
+        requiredPrimitive: "1inch Fusion+ / cross-chain swap implementation",
+        judgingText: "Build implementations of 1inch cross-chain swaps on target chains such as Sui, Tron, NEAR, Aptos, Cosmos, Stellar, Bitcoin, Monad, Starknet, Tezos, Cardano, TON, ICP.",
+      },
+      {
+        trackName: "Limit Order Protocol hooks/extensions",
+        sponsor: "1inch",
+        requiredPrimitive: "1inch Limit Order Protocol predicates/interactions/hooks",
+        judgingText: "Produce innovative hooks and extensions that expand 1inch's limit order protocol, unlocking simple and advanced trading strategies such as derivatives.",
+      },
+      {
+        trackName: "Complete app using 1inch APIs",
+        sponsor: "1inch",
+        requiredPrimitive: "1inch APIs",
+        judgingText: "Build a complete user-facing application using 1inch APIs to shape the future of DeFi.",
+      },
+    ],
     actualWinners: [
       "Nether Swap — Sui 1inch cross-chain swap implementation",
       "GattaiSwap — Bitcoin and Monad cross-chain swap implementation",
@@ -60,6 +80,26 @@ export const FIXTURES = [
       "Pre-event circumstance: Bitcoin/EVM interoperability and atomic swaps were strong cross-chain themes.",
       "Specific judge identities/blogs are unknown from current fixture.",
     ],
+    bountyTracksBefore: [
+      {
+        trackName: "Wallet UX / EIP-7702 style payments",
+        sponsor: "Ethereum ecosystem",
+        requiredPrimitive: "EIP-7702 / delegated account behavior / one-tap ERC20 payments",
+        judgingText: "Strong fit for wallet UX projects that compress ERC20 payments, approvals, and metadata into a simple transaction-like flow.",
+      },
+      {
+        trackName: "Privacy and security",
+        sponsor: "ETHGlobal broad track",
+        requiredPrimitive: "privacy pools, stealth/session isolation, selective disclosure, private browsing",
+        judgingText: "Broad ETHGlobal themes reward private, secure, legible demos when privacy narratives are active.",
+      },
+      {
+        trackName: "Bitcoin/EVM interoperability",
+        sponsor: "cross-chain/interoperability track",
+        requiredPrimitive: "atomic swaps, hashlocks, bidirectional Bitcoin/EVM flow",
+        judgingText: "Cross-chain and Bitcoin/EVM interoperability were active hackathon narratives.",
+      },
+    ],
     actualWinners: [
       "BeamPay — EIP-7702 wallet-based ERC20 payments with metadata in one transaction",
       "Livestakes — parallel betting pools for hackathons",
@@ -92,6 +132,32 @@ export const FIXTURES = [
       "Pre-event circumstance: prediction markets and trading games were strong demo formats because they are understandable quickly.",
       "Pre-event circumstance: privacy/doxxing exposure and proof-of-personhood were relevant because Worldcoin was a sponsor.",
       "Specific judge identities/blog posts are unknown from current fixture.",
+    ],
+    bountyTracksBefore: [
+      {
+        trackName: "AI x DeFi",
+        sponsor: "ETHGlobal / DeFi sponsors",
+        requiredPrimitive: "AI-assisted DeFi agent, trading/wealth assistant, risk explanation",
+        judgingText: "Strong 2025 narrative around AI agents and AI-assisted DeFi tools.",
+      },
+      {
+        trackName: "Payments and local currency",
+        sponsor: "regional/consumer crypto context",
+        requiredPrimitive: "local currency exchange, SMS/mobile transfers, stablecoin payments",
+        judgingText: "Taipei/regional context makes local payments, local currency exchange, and mobile-first crypto UX strong demo candidates.",
+      },
+      {
+        trackName: "Prediction markets and games",
+        sponsor: "Uniswap / DeFi / consumer track",
+        requiredPrimitive: "prediction market, trading game, AMM market creation",
+        judgingText: "Prediction markets and gamified trading are fast to understand in finalist demos.",
+      },
+      {
+        trackName: "Identity/privacy",
+        sponsor: "Worldcoin / privacy narrative",
+        requiredPrimitive: "proof-of-personhood, doxxing exposure, privacy-preserving identity",
+        judgingText: "Worldcoin sponsorship and privacy concerns make identity/privacy demos relevant.",
+      },
     ],
     actualWinners: [
       "Signals — Bitcoin prediction market",
@@ -148,6 +214,11 @@ export const STRATEGIES = {
     instructions:
       "Combine the lessons from prior misses: treat sponsor track wording as binding; propose direct sponsor protocol/API integrations when tracks are explicit; for broad ETHGlobal-style events cover consumer/social/payment, privacy/security, cross-chain, and AI/DeFi narratives; prefer concrete demo artifacts over categories; include local payments/social coordination when regional context exists; never invent judge preferences.",
   },
+  bountyLiteral: {
+    name: "Bounty literal",
+    instructions:
+      "Start from the bountyTracksBefore list. Generate ideas that directly satisfy exact track wording, required primitives, and sponsor asks. Use the strongest bounty tracks as the idea source, then add demo clarity and winner-pattern awareness. Do not output broad adjacent ideas.",
+  },
 };
 
 function loadEnv() {
@@ -202,6 +273,9 @@ ${fixture.preEventBrief}
 
 Known context before event:
 ${fixture.knownContextBefore.map((item) => `- ${item}`).join("\n")}
+
+Known bounty / track text before event:
+${formatBountyTracks(fixture.bountyTracksBefore)}
 
 Cutoff-valid historical winner patterns from DB:
 ${formatCutoffWinnerPatterns(cutoffWinnerPatterns)}
@@ -325,6 +399,20 @@ function formatCutoffWinnerPatterns(patterns) {
         .filter(Boolean)
         .join("\n");
     })
+    .join("\n");
+}
+
+function formatBountyTracks(tracks = []) {
+  if (!tracks.length) return "No exact bounty/track text available.";
+  return tracks
+    .map((track) =>
+      [
+        `- ${track.trackName}`,
+        `  sponsor: ${track.sponsor}`,
+        `  requiredPrimitive: ${track.requiredPrimitive}`,
+        `  judgingText: ${track.judgingText}`,
+      ].join("\n"),
+    )
     .join("\n");
 }
 
