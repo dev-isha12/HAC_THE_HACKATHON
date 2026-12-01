@@ -47,6 +47,9 @@ assert.equal(Array.isArray(hackathons.hackathons), true);
 const problems = await getJson("/api/problems");
 assert.equal(Array.isArray(problems.problems), true);
 
+const winners = await getJson("/api/winners");
+assert.equal(Array.isArray(winners.patterns), true);
+
 console.log(
   JSON.stringify(
     {
@@ -55,6 +58,7 @@ console.log(
       knowledgeChains: knowledge.stats.length,
       hackathons: hackathons.hackathons.length,
       problems: problems.problems.length,
+      winnerPatterns: winners.patterns.length,
     },
     null,
     2,

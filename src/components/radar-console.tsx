@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, ReactNode, useEffect, useMemo, useState } from "react";
-import type { ChainProblemCluster, HackathonOpportunity, KnowledgeStat, RadarResult, RankedIdea, RecentRun } from "@/lib/types";
+import type { ChainProblemCluster, HackathonOpportunity, KnowledgeStat, RadarResult, RankedIdea, RecentRun, WinnerPattern } from "@/lib/types";
 
 const DEFAULT_CHAINS = "Solana, Ethereum, Base, Monad";
 
@@ -20,6 +20,7 @@ export function RadarConsole() {
   const [knowledgeStats, setKnowledgeStats] = useState<KnowledgeStat[]>([]);
   const [hackathons, setHackathons] = useState<HackathonOpportunity[]>([]);
   const [problemClusters, setProblemClusters] = useState<ChainProblemCluster[]>([]);
+  const [winnerPatterns, setWinnerPatterns] = useState<WinnerPattern[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -33,6 +34,7 @@ export function RadarConsole() {
     void loadKnowledgeStats();
     void loadHackathons();
     void loadProblems();
+    void loadWinnerPatterns();
   }, []);
 
   async function loadRecentRuns() {
@@ -75,6 +77,16 @@ export function RadarConsole() {
     }
   }
 
+  async function loadWinnerPatterns() {
+    try {
+      const response = await fetch("/api/winners");
+      const json = await response.json();
+      if (response.ok) setWinnerPatterns((json.patterns ?? []) as WinnerPattern[]);
+    } catch {
+      setWinnerPatterns([]);
+    }
+  }
+
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setIsLoading(true);
@@ -102,6 +114,7 @@ export function RadarConsole() {
       await loadKnowledgeStats();
       await loadHackathons();
       await loadProblems();
+      await loadWinnerPatterns();
     } catch (runError) {
       setError(runError instanceof Error ? runError.message : "Unknown error");
     } finally {
@@ -222,6 +235,7 @@ export function RadarConsole() {
       <RecentRuns runs={recentRuns} />
       <HackathonPanel hackathons={hackathons} />
       <ProblemPanel problems={problemClusters} />
+      <WinnerPatternPanel patterns={winnerPatterns} />
       <KnowledgeStats stats={knowledgeStats} />
     </div>
   );
@@ -394,6 +408,53 @@ function ProblemPanel({ problems }: { problems: ChainProblemCluster[] }) {
                 Evidence
               </a>
             ) : null}
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function WinnerPatternPanel({ patterns }: { patterns: WinnerPattern[] }) {
+  if (!patterns.length) return null;
+
+  return (
+    <section className="rounded-3xl border border-neutral-200 bg-white p-5 shadow-sm dark:border-neutral-800 dark:bg-neutral-950">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold text-neutral-950 dark:text-neutral-50">Winner patterns</h2>
+          <p className="mt-1 text-sm leading-6 text-neutral-600 dark:text-neutral-400">
+            Patterns mined from public winner/finalist summaries, demos, sponsor posts, and showcase pages.
+          </p>
+        </div>
+        <span className="rounded-full bg-neutral-100 px-3 py-1 text-xs font-medium text-neutral-600 dark:bg-neutral-900 dark:text-neutral-300">
+          {patterns.length} patterns
+        </span>
+      </div>
+      <div className="mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+        {patterns.slice(0, 6).map((pattern) => (
+          <article key={pattern.id} className="rounded-2xl border border-neutral-200 p-4 dark:border-neutral-800">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-medium text-neutral-700 dark:bg-neutral-900 dark:text-neutral-300">
+                {pattern.ecosystem}
+              </span>
+              <span className="rounded-full bg-neutral-950 px-2.5 py-1 text-xs font-medium text-white dark:bg-neutral-50 dark:text-neutral-950">
+                {pattern.confidence}
+              </span>
+            </div>
+            <h3 className="mt-3 line-clamp-2 font-semibold text-neutral-950 dark:text-neutral-50">{pattern.hackathon}</h3>
+            <p className="mt-2 line-clamp-3 text-sm leading-6 text-neutral-600 dark:text-neutral-400">{pattern.pattern}</p>
+            {pattern.onlinePresenceSignals.length ? (
+              <p className="mt-3 line-clamp-2 text-xs leading-5 text-neutral-500">Online: {pattern.onlinePresenceSignals.join("; ")}</p>
+            ) : null}
+            <a
+              href={pattern.sourceUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-4 inline-flex min-h-10 items-center rounded-full border border-neutral-200 px-3 text-sm font-medium text-neutral-900 transition hover:bg-neutral-100 focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2 dark:border-neutral-800 dark:text-neutral-100 dark:hover:bg-neutral-900 dark:focus-visible:ring-neutral-200"
+            >
+              Source
+            </a>
           </article>
         ))}
       </div>

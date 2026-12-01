@@ -183,6 +183,16 @@ export type RadarMemoryContext = {
     hackathonAngle: string;
     exampleUrls: string[];
   }>;
+  winnerPatterns: Array<{
+    ecosystem: string;
+    hackathon: string;
+    pattern: string;
+    projectArchetypes: string[];
+    sponsorSignals: string[];
+    onlinePresenceSignals: string[];
+    buildBehaviorSignals: string[];
+    confidence: string;
+  }>;
 };
 
 export type KnowledgeCandidate = {
@@ -284,5 +294,30 @@ export type ProblemRefreshResult = {
   evidenceFound: number;
   clustersStored: number;
   top: ChainProblemCluster[];
+  warnings: string[];
+};
+
+export type WinnerPattern = {
+  id: string;
+  ecosystem: "Ethereum" | "Solana" | "Base" | "Monad" | "Multi-chain";
+  hackathon: string;
+  year: number | null;
+  sourceUrl: string;
+  pattern: string;
+  projectArchetypes: string[];
+  sponsorSignals: string[];
+  onlinePresenceSignals: string[];
+  buildBehaviorSignals: string[];
+  winnerExamples: string[];
+  confidence: "low" | "medium" | "high";
+  discoveredAt: string;
+  lastCheckedAt: string;
+};
+
+export type WinnerPatternRefreshResult = {
+  runId: string;
+  discoveredSources: number;
+  patternsStored: number;
+  top: WinnerPattern[];
   warnings: string[];
 };

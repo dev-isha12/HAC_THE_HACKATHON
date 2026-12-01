@@ -246,6 +246,21 @@ function formatMemoryContext(memory: RadarMemoryContext): string {
     );
   }
 
+  if (memory.winnerPatterns.length) {
+    sections.push(
+      [
+        "Historical winner/finalist patterns. Use these to choose ideas that match how similar hackathons reward projects:",
+        ...memory.winnerPatterns.map((item) => {
+          const archetypes = item.projectArchetypes.length ? ` | archetypes=${item.projectArchetypes.join("; ")}` : "";
+          const sponsor = item.sponsorSignals.length ? ` | sponsor=${item.sponsorSignals.join("; ")}` : "";
+          const online = item.onlinePresenceSignals.length ? ` | online=${item.onlinePresenceSignals.join("; ")}` : "";
+          const behavior = item.buildBehaviorSignals.length ? ` | behavior=${item.buildBehaviorSignals.join("; ")}` : "";
+          return `- ${item.ecosystem}/${item.hackathon}: ${item.pattern}${archetypes}${sponsor}${online}${behavior} | confidence=${item.confidence}`;
+        }),
+      ].join("\n"),
+    );
+  }
+
   return sections.length ? sections.join("\n\n") : "No prior memory yet. Treat this as an initial run.";
 }
 
