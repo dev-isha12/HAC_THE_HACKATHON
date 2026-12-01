@@ -302,6 +302,7 @@ export type WinnerPattern = {
   ecosystem: "Ethereum" | "Solana" | "Base" | "Monad" | "Multi-chain";
   hackathon: string;
   year: number | null;
+  eventDate: string | null;
   sourceUrl: string;
   pattern: string;
   projectArchetypes: string[];

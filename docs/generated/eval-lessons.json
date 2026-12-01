@@ -1,31 +1,47 @@
 {
   "leaderboard": [
     {
+      "strategyId": "circumstance",
+      "strategyName": "Circumstance baseline",
+      "totalHits": 2,
+      "totalNear": 8,
+      "totalIdeas": 15,
+      "score": 12
+    },
+    {
       "strategyId": "sponsorLiteral",
       "strategyName": "Sponsor-track literalist",
-      "totalHits": 2,
+      "totalHits": 1,
+      "totalNear": 6,
+      "totalIdeas": 15,
+      "score": 8
+    },
+    {
+      "strategyId": "winnerPatternCoverage",
+      "strategyName": "Winner pattern coverage",
+      "totalHits": 1,
+      "totalNear": 6,
+      "totalIdeas": 15,
+      "score": 8
+    },
+    {
+      "strategyId": "demoPattern",
+      "strategyName": "Finalist demo pattern",
+      "totalHits": 1,
       "totalNear": 5,
       "totalIdeas": 15,
-      "score": 9
+      "score": 7
     },
     {
       "strategyId": "learnedHybrid",
       "strategyName": "Learned hybrid",
-      "totalHits": 0,
-      "totalNear": 7,
+      "totalHits": 1,
+      "totalNear": 4,
       "totalIdeas": 15,
-      "score": 7
-    },
-    {
-      "strategyId": "circumstance",
-      "strategyName": "Circumstance baseline",
-      "totalHits": 2,
-      "totalNear": 3,
-      "totalIdeas": 15,
-      "score": 7
+      "score": 6
     }
   ],
-  "generatedAt": "2026-12-01T06:39:53.044Z",
+  "generatedAt": "2026-12-01T06:59:40.229Z",
   "lessons": [
     "Treat sponsor track wording as binding. If a track names a protocol/API/chain, propose direct implementations, not adjacent apps.",
     "For broad ETHGlobal events, always cover at least one consumer/social/payment idea, one privacy/security idea, one cross-chain idea, and one AI/DeFi idea when those narratives are present.",
@@ -36,43 +52,43 @@
   "persistentMisses": [
     {
       "pattern": "Direct sponsor API/protocol integration mattered heavily.",
-      "count": 3
+      "count": 5
+    },
+    {
+      "pattern": "AI, cross-chain, and privacy were standout themes.",
+      "count": 5
+    },
+    {
+      "pattern": "AI-powered DeFi agents appeared strongly.",
+      "count": 5
+    },
+    {
+      "pattern": "Consumer payments and local currency exchange were finalists.",
+      "count": 5
+    },
+    {
+      "pattern": "Prediction markets and gamified trading were finalists.",
+      "count": 5
+    },
+    {
+      "pattern": "Privacy/doxxing exposure was a notable finalist theme.",
+      "count": 5
+    },
+    {
+      "pattern": "Simple demos with clear user stories mattered.",
+      "count": 5
+    },
+    {
+      "pattern": "Consumer/social projects with a concrete human story could finalist.",
+      "count": 4
+    },
+    {
+      "pattern": "Concrete infrastructure integrations beat broad generic DeFi assistants.",
+      "count": 4
     },
     {
       "pattern": "Cross-chain implementations for specific target chains won repeatedly.",
       "count": 3
-    },
-    {
-      "pattern": "Concrete infrastructure integrations beat broad generic DeFi assistants.",
-      "count": 3
-    },
-    {
-      "pattern": "Limit-order protocol extensions were rewarded.",
-      "count": 3
-    },
-    {
-      "pattern": "Apps using 1inch APIs needed a complete user-facing flow.",
-      "count": 3
-    },
-    {
-      "pattern": "AI, cross-chain, and privacy were standout themes.",
-      "count": 3
-    },
-    {
-      "pattern": "AI-powered DeFi agents appeared strongly.",
-      "count": 3
-    },
-    {
-      "pattern": "Privacy/doxxing exposure was a notable finalist theme.",
-      "count": 3
-    },
-    {
-      "pattern": "Simple demos with clear user stories mattered.",
-      "count": 3
-    },
-    {
-      "pattern": "Consumer/social projects with a concrete human story could finalist.",
-      "count": 2
     }
   ]
 }

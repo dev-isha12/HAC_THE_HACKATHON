@@ -800,11 +800,12 @@ export async function persistWinnerPatterns(patterns: WinnerPattern[]): Promise<
     for (const pattern of patterns) {
       await client.query(
         `insert into winner_patterns (
-          id, ecosystem, hackathon, year, source_url, pattern, project_archetypes,
+          id, ecosystem, hackathon, year, event_date, source_url, pattern, project_archetypes,
           sponsor_signals, online_presence_signals, build_behavior_signals, winner_examples,
           confidence, discovered_at, last_checked_at
-        ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
+        ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
         on conflict (id) do update set
+          event_date = excluded.event_date,
           pattern = excluded.pattern,
           project_archetypes = excluded.project_archetypes,
           sponsor_signals = excluded.sponsor_signals,
@@ -818,6 +819,7 @@ export async function persistWinnerPatterns(patterns: WinnerPattern[]): Promise<
           pattern.ecosystem,
           pattern.hackathon,
           pattern.year,
+          pattern.eventDate,
           pattern.sourceUrl,
           pattern.pattern,
           json(pattern.projectArchetypes),
@@ -852,6 +854,7 @@ export async function listWinnerPatterns(limit = 16): Promise<WinnerPattern[]> {
     ecosystem: WinnerPattern["ecosystem"];
     hackathon: string;
     year: number | null;
+    event_date: Date | null;
     source_url: string;
     pattern: string;
     project_archetypes: unknown;
@@ -877,6 +880,7 @@ export async function listWinnerPatterns(limit = 16): Promise<WinnerPattern[]> {
     ecosystem: row.ecosystem,
     hackathon: row.hackathon,
     year: row.year,
+    eventDate: row.event_date?.toISOString() ?? null,
     sourceUrl: row.source_url,
     pattern: row.pattern,
     projectArchetypes: parseStringArray(row.project_archetypes),
@@ -1042,6 +1046,7 @@ async function ensureSchema(db: Pool): Promise<void> {
       ecosystem text not null,
       hackathon text not null,
       year integer,
+      event_date timestamptz,
       source_url text not null,
       pattern text not null,
       project_archetypes jsonb not null,
@@ -1053,6 +1058,8 @@ async function ensureSchema(db: Pool): Promise<void> {
       discovered_at timestamptz not null,
       last_checked_at timestamptz not null
     );
+
+    alter table winner_patterns add column if not exists event_date timestamptz;
 
     create index if not exists radar_runs_created_at_idx on radar_runs(created_at desc);
     create index if not exists radar_ideas_score_idx on radar_ideas(score desc);
@@ -1067,6 +1074,7 @@ async function ensureSchema(db: Pool): Promise<void> {
     create index if not exists chain_problem_clusters_rank_idx on chain_problem_clusters(severity, evidence_count desc);
     create index if not exists winner_patterns_ecosystem_idx on winner_patterns(lower(ecosystem));
     create index if not exists winner_patterns_confidence_idx on winner_patterns(confidence, last_checked_at desc);
+    create index if not exists winner_patterns_event_date_idx on winner_patterns(event_date desc);
   `);
 
   schemaReady = true;

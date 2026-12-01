@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import { pathToFileURL } from "node:url";
+import { Pool } from "pg";
 
 export const FIXTURES = [
   {
@@ -179,6 +180,7 @@ export async function generateIdeas(fixture, strategy = STRATEGIES.circumstance)
     getRealEnv("OPENAI_BASE_URL") ||
     (getRealEnv("AZURE_OPENAI_API_KEY") ? "https://neatlogs-projects.openai.azure.com/openai/v1" : "https://api.openai.com/v1");
   const model = getRealEnv("AZURE_OPENAI_MODEL") || getRealEnv("OPENAI_MODEL") || "gpt-5.5";
+  const cutoffWinnerPatterns = await loadCutoffWinnerPatterns(fixture.cutoffDate);
 
   const requestBody = {
       model,
@@ -200,6 +202,9 @@ ${fixture.preEventBrief}
 
 Known context before event:
 ${fixture.knownContextBefore.map((item) => `- ${item}`).join("\n")}
+
+Cutoff-valid historical winner patterns from DB:
+${formatCutoffWinnerPatterns(cutoffWinnerPatterns)}
 
 Task:
 Generate exactly 5 project ideas that could plausibly win this hackathon.
@@ -249,6 +254,78 @@ Return JSON:
   if (!content) throw new Error("OpenAI returned no content");
   const parsed = JSON.parse(content);
   return Array.isArray(parsed.ideas) ? parsed.ideas.slice(0, 5) : [];
+}
+
+async function loadCutoffWinnerPatterns(cutoffDate) {
+  const databaseUrl = getRealEnv("DATABASE_URL");
+  if (!databaseUrl) return [];
+  const cutoff = new Date(cutoffDate);
+  if (Number.isNaN(cutoff.getTime())) return [];
+  const pool = new Pool({
+    connectionString: normalizePostgresConnectionString(databaseUrl),
+    ssl: process.env.DATABASE_SSL === "false" ? false : { rejectUnauthorized: false },
+    max: 1,
+  });
+  try {
+    const result = await pool.query(
+      `select ecosystem, hackathon, year, event_date, pattern, project_archetypes, sponsor_signals,
+        online_presence_signals, build_behavior_signals, winner_examples, confidence, source_url
+       from winner_patterns
+       where
+        (event_date is not null and event_date < $1::timestamptz)
+        or (event_date is null and year is not null and year < $2)
+       order by
+        case confidence when 'high' then 3 when 'medium' then 2 else 1 end desc,
+        coalesce(event_date, make_timestamptz(year, 1, 1, 0, 0, 0)) desc
+       limit 10`,
+      [cutoff.toISOString(), cutoff.getUTCFullYear()],
+    );
+    return result.rows;
+  } catch {
+    return [];
+  } finally {
+    await pool.end();
+  }
+}
+
+function normalizePostgresConnectionString(value) {
+  try {
+    const url = new URL(value);
+    const sslmode = url.searchParams.get("sslmode");
+    if (sslmode === "require" || sslmode === "prefer" || sslmode === "verify-ca") url.searchParams.set("sslmode", "verify-full");
+    return url.toString();
+  } catch {
+    return value;
+  }
+}
+
+function parsePgArray(value) {
+  if (Array.isArray(value)) return value;
+  return [];
+}
+
+function formatCutoffWinnerPatterns(patterns) {
+  if (!patterns.length) return "No cutoff-valid winner patterns found in DB.";
+  return patterns
+    .map((pattern) => {
+      const archetypes = parsePgArray(pattern.project_archetypes).join("; ");
+      const sponsor = parsePgArray(pattern.sponsor_signals).join("; ");
+      const online = parsePgArray(pattern.online_presence_signals).join("; ");
+      const behavior = parsePgArray(pattern.build_behavior_signals).join("; ");
+      return [
+        `- ${pattern.ecosystem}/${pattern.hackathon} (${pattern.year ?? "unknown year"}, ${pattern.event_date?.toISOString?.() ?? "unknown date"})`,
+        `  pattern: ${pattern.pattern}`,
+        archetypes ? `  archetypes: ${archetypes}` : "",
+        sponsor ? `  sponsor: ${sponsor}` : "",
+        online ? `  online: ${online}` : "",
+        behavior ? `  behavior: ${behavior}` : "",
+        `  confidence: ${pattern.confidence}`,
+        `  source: ${pattern.source_url}`,
+      ]
+        .filter(Boolean)
+        .join("\n");
+    })
+    .join("\n");
 }
 
 async function fetchWithRetry(url, init, attempts = 3) {

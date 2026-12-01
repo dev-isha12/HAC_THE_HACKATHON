@@ -9,6 +9,7 @@ type WinnerSource = {
   ecosystem: WinnerPattern["ecosystem"];
   hackathon: string;
   year: number | null;
+  eventDate: string | null;
   title: string;
   url: string;
   source: string;
@@ -18,6 +19,7 @@ type GptWinnerPattern = {
   ecosystem: WinnerPattern["ecosystem"];
   hackathon: string;
   year: number | null;
+  eventDate?: string | null;
   sourceUrl: string;
   pattern: string;
   projectArchetypes: string[];
@@ -33,6 +35,7 @@ const SEEDED_WINNER_SOURCES: WinnerSource[] = [
     ecosystem: "Ethereum",
     hackathon: "Unite DeFi 2025",
     year: 2025,
+    eventDate: "2025-08-11T00:00:00.000Z",
     title: "1inch reveals Unite DeFi hackathon winners",
     url: "https://1inch.com/blog/post/1inch-reveals-hackathon-winners",
     source: "seed",
@@ -41,6 +44,7 @@ const SEEDED_WINNER_SOURCES: WinnerSource[] = [
     ecosystem: "Ethereum",
     hackathon: "ETHGlobal Cannes 2025",
     year: 2025,
+    eventDate: "2025-07-07T00:00:00.000Z",
     title: "Top 10 Finalist Projects from ETHGlobal Cannes",
     url: "https://www.techflowpost.com/en-US/article/26828",
     source: "seed",
@@ -49,6 +53,7 @@ const SEEDED_WINNER_SOURCES: WinnerSource[] = [
     ecosystem: "Ethereum",
     hackathon: "ETHGlobal Taipei 2025",
     year: 2025,
+    eventDate: "2025-04-21T00:00:00.000Z",
     title: "ETHGlobal Taipei closing ceremony finalist demos",
     url: "https://www.youtube.com/watch?v=r8Lq_yMwEuM",
     source: "seed",
@@ -57,6 +62,7 @@ const SEEDED_WINNER_SOURCES: WinnerSource[] = [
     ecosystem: "Ethereum",
     hackathon: "ETHOnline 2025",
     year: 2025,
+    eventDate: "2025-10-31T00:00:00.000Z",
     title: "ETHOnline 2025 event themes and judges",
     url: "https://ethglobal.com/events/ethonline2025",
     source: "seed",
@@ -65,6 +71,7 @@ const SEEDED_WINNER_SOURCES: WinnerSource[] = [
     ecosystem: "Ethereum",
     hackathon: "ETHGlobal Trifecta 2025",
     year: 2025,
+    eventDate: "2025-03-26T00:00:00.000Z",
     title: "ETHGlobal Trifecta event page",
     url: "https://ethglobal.com/events/trifecta",
     source: "seed",
@@ -73,6 +80,7 @@ const SEEDED_WINNER_SOURCES: WinnerSource[] = [
     ecosystem: "Ethereum",
     hackathon: "ETHGlobal NYC ASI track 2025",
     year: 2025,
+    eventDate: "2025-08-20T00:00:00.000Z",
     title: "ASI ETHGlobal NYC winners review",
     url: "https://superintelligence.io/ethglobal-nyc-winners/",
     source: "seed",
@@ -81,6 +89,7 @@ const SEEDED_WINNER_SOURCES: WinnerSource[] = [
     ecosystem: "Solana",
     hackathon: "Superteam Earn",
     year: null,
+    eventDate: null,
     title: "Superteam Earn bounties",
     url: "https://earn.superteam.fun/",
     source: "seed",
@@ -89,6 +98,7 @@ const SEEDED_WINNER_SOURCES: WinnerSource[] = [
     ecosystem: "Solana",
     hackathon: "Solana Hackathons",
     year: null,
+    eventDate: null,
     title: "Solana hackathons index",
     url: "https://hackathons.solana.com/",
     source: "seed",
@@ -97,6 +107,7 @@ const SEEDED_WINNER_SOURCES: WinnerSource[] = [
     ecosystem: "Monad",
     hackathon: "Monad Hackathons",
     year: 2026,
+    eventDate: "2026-01-01T00:00:00.000Z",
     title: "Monad hackathons",
     url: "https://monad.xyz/developers/hackathons",
     source: "seed",
@@ -176,6 +187,7 @@ async function discoverWinnerSources(warnings: string[]): Promise<WinnerSource[]
           ecosystem: search.ecosystem,
           hackathon: titleFromUrl(url),
           year: inferYear(`${search.query} ${url}`),
+          eventDate: null,
           title: titleFromUrl(url),
           url,
           source: "jina",
@@ -210,6 +222,7 @@ async function analyzeWinnerSources(
           `ecosystem: ${meta.ecosystem}`,
           `hackathon: ${meta.hackathon}`,
           `year: ${meta.year ?? "unknown"}`,
+          `eventDate: ${meta.eventDate ?? "unknown"}`,
           `url: ${meta.url}`,
           `title: ${meta.title}`,
           `text: ${fetched.text.slice(0, 3_000)}`,
@@ -253,6 +266,7 @@ Return JSON:
       "ecosystem": "Ethereum | Solana | Base | Monad | Multi-chain",
       "hackathon": "name",
       "year": 2025,
+      "eventDate": "ISO date or null",
       "sourceUrl": "url",
       "pattern": "short pattern",
       "projectArchetypes": ["..."],
@@ -283,7 +297,10 @@ ${sourcePack}`,
         continue;
       }
       const parsed = JSON.parse(content) as { patterns?: GptWinnerPattern[] };
-      for (const row of parsed.patterns ?? []) patterns.push(normalizeWinnerPattern(row, now));
+      for (const row of parsed.patterns ?? []) {
+        const sourceMeta = batch.find(({ meta }) => normalizeUrl(meta.url) === normalizeUrl(row.sourceUrl))?.meta;
+        patterns.push(normalizeWinnerPattern(row, now, sourceMeta?.eventDate ?? null));
+      }
     } catch (error) {
       warnings.push(`Winner analysis failed: ${error instanceof Error ? error.message : "unknown error"}`);
       patterns.push(...batch.map(({ meta, fetched }) => heuristicWinnerPattern(meta, fetched.text, now)));
@@ -293,7 +310,7 @@ ${sourcePack}`,
   return dedupePatterns(patterns);
 }
 
-function normalizeWinnerPattern(row: GptWinnerPattern, now: string): WinnerPattern {
+function normalizeWinnerPattern(row: GptWinnerPattern, now: string, fallbackEventDate: string | null = null): WinnerPattern {
   const sourceUrl = row.sourceUrl || "unknown";
   const hackathon = row.hackathon || titleFromUrl(sourceUrl);
   return {
@@ -301,6 +318,7 @@ function normalizeWinnerPattern(row: GptWinnerPattern, now: string): WinnerPatte
     ecosystem: normalizeEcosystem(row.ecosystem),
     hackathon,
     year: typeof row.year === "number" ? row.year : inferYear(`${hackathon} ${sourceUrl}`),
+    eventDate: safeIsoDate(row.eventDate ?? "") ?? fallbackEventDate,
     sourceUrl,
     pattern: row.pattern || "Winner pattern not extracted",
     projectArchetypes: cleanArray(row.projectArchetypes),
@@ -328,6 +346,7 @@ function heuristicWinnerPattern(meta: WinnerSource, text: string, now: string): 
     ecosystem: meta.ecosystem,
     hackathon: meta.hackathon,
     year: meta.year,
+    eventDate: meta.eventDate,
     sourceUrl: meta.url,
     pattern: archetypes.length ? `${archetypes.join(", ")} appeared in winner/finalist source.` : "Winner/finalist source collected; detailed pattern requires richer source text.",
     projectArchetypes: archetypes,
@@ -413,6 +432,12 @@ function normalizeUrl(url: string): string {
 function inferYear(text: string): number | null {
   const match = text.match(/20\d{2}/);
   return match ? Number(match[0]) : null;
+}
+
+function safeIsoDate(value: string): string | null {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
 function makeId(input: string): string {
