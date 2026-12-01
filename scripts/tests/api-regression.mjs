@@ -44,6 +44,9 @@ assert.equal(Array.isArray(knowledge.stats), true);
 const hackathons = await getJson("/api/hackathons");
 assert.equal(Array.isArray(hackathons.hackathons), true);
 
+const bounties = await getJson("/api/bounties");
+assert.equal(Array.isArray(bounties.bounties), true);
+
 const problems = await getJson("/api/problems");
 assert.equal(Array.isArray(problems.problems), true);
 
@@ -57,6 +60,7 @@ console.log(
       runs: runs.runs.length,
       knowledgeChains: knowledge.stats.length,
       hackathons: hackathons.hackathons.length,
+      bounties: bounties.bounties.length,
       problems: problems.problems.length,
       winnerPatterns: winners.patterns.length,
     },

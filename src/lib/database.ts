@@ -1,6 +1,7 @@
 import { Pool } from "pg";
 import { getRealEnv } from "./env";
 import type {
+  BountyTrack,
   ChainProblemCluster,
   HackathonOpportunity,
   KnowledgeItem,
@@ -311,6 +312,7 @@ export async function getRadarMemoryContext(focusChains: string[] = []): Promise
     recurringProblems: [],
     recentKnowledge: [],
     activeHackathons: [],
+    activeBounties: [],
     minedProblems: [],
     winnerPatterns: [],
   };
@@ -322,7 +324,7 @@ export async function getRadarMemoryContext(focusChains: string[] = []): Promise
     await ensureSchema(db);
 
     const normalizedChains = focusChains.map((chain) => chain.toLowerCase());
-    const [recommendations, rejected, problems, knowledge, hackathons, minedProblems, winnerPatterns] = await Promise.all([
+    const [recommendations, rejected, problems, knowledge, hackathons, bounties, minedProblems, winnerPatterns] = await Promise.all([
       db.query<{
         title: string;
         score: number | null;
@@ -404,6 +406,22 @@ export async function getRadarMemoryContext(focusChains: string[] = []): Promise
         limit 8`,
       ),
       db.query<{
+        hackathon_name: string;
+        hackathon_url: string;
+        track_name: string;
+        sponsor: string | null;
+        prize: string | null;
+        required_primitive: string;
+        judging_text: string;
+        opportunity_score: number;
+        tags: unknown;
+      }>(
+        `select hackathon_name, hackathon_url, track_name, sponsor, prize, required_primitive, judging_text, opportunity_score, tags
+        from bounty_tracks
+        order by opportunity_score desc, last_checked_at desc
+        limit 12`,
+      ),
+      db.query<{
         chain: string;
         problem: string;
         severity: string;
@@ -478,6 +496,17 @@ export async function getRadarMemoryContext(focusChains: string[] = []): Promise
         endsAt: row.ends_at?.toISOString() ?? null,
         opportunityScore: row.opportunity_score,
         reason: row.reason,
+        tags: parseStringArray(row.tags),
+      })),
+      activeBounties: bounties.rows.map((row) => ({
+        hackathonName: row.hackathon_name,
+        hackathonUrl: row.hackathon_url,
+        trackName: row.track_name,
+        sponsor: row.sponsor,
+        prize: row.prize,
+        requiredPrimitive: row.required_primitive,
+        judgingText: row.judging_text,
+        opportunityScore: row.opportunity_score,
         tags: parseStringArray(row.tags),
       })),
       minedProblems: minedProblems.rows.map((row) => ({
@@ -677,6 +706,115 @@ export async function listTopHackathons(limit = 8): Promise<HackathonOpportunity
     tags: parseStringArray(row.tags),
     opportunityScore: row.opportunity_score,
     reason: row.reason,
+    discoveredAt: row.discovered_at.toISOString(),
+    lastCheckedAt: row.last_checked_at.toISOString(),
+  }));
+}
+
+export async function replaceBountyTracks(items: BountyTrack[]): Promise<number> {
+  const db = getPool();
+  if (!db) return 0;
+  await ensureSchema(db);
+  await db.query("delete from bounty_tracks");
+  return persistBountyTracks(items);
+}
+
+export async function persistBountyTracks(items: BountyTrack[]): Promise<number> {
+  const db = getPool();
+  if (!db || !items.length) return 0;
+  await ensureSchema(db);
+  let stored = 0;
+  const client = await db.connect();
+  try {
+    await client.query("begin");
+    for (const item of items) {
+      await client.query(
+        `insert into bounty_tracks (
+          id, hackathon_name, hackathon_url, platform, track_name, sponsor, prize,
+          required_primitive, judging_text, raw_text, tags, opportunity_score, discovered_at, last_checked_at
+        ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
+        on conflict (id) do update set
+          hackathon_name = excluded.hackathon_name,
+          hackathon_url = excluded.hackathon_url,
+          platform = excluded.platform,
+          track_name = excluded.track_name,
+          sponsor = excluded.sponsor,
+          prize = excluded.prize,
+          required_primitive = excluded.required_primitive,
+          judging_text = excluded.judging_text,
+          raw_text = excluded.raw_text,
+          tags = excluded.tags,
+          opportunity_score = excluded.opportunity_score,
+          last_checked_at = excluded.last_checked_at`,
+        [
+          item.id,
+          item.hackathonName,
+          item.hackathonUrl,
+          item.platform,
+          item.trackName,
+          item.sponsor,
+          item.prize,
+          item.requiredPrimitive,
+          item.judgingText,
+          cleanText(item.rawText),
+          json(item.tags),
+          item.opportunityScore,
+          item.discoveredAt,
+          item.lastCheckedAt,
+        ],
+      );
+      stored += 1;
+    }
+    await client.query("commit");
+    return stored;
+  } catch (error) {
+    await client.query("rollback");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+export async function listTopBountyTracks(limit = 12): Promise<BountyTrack[]> {
+  const db = getPool();
+  if (!db) return [];
+  await ensureSchema(db);
+  const result = await db.query<{
+    id: string;
+    hackathon_name: string;
+    hackathon_url: string;
+    platform: string;
+    track_name: string;
+    sponsor: string | null;
+    prize: string | null;
+    required_primitive: string;
+    judging_text: string;
+    raw_text: string;
+    tags: unknown;
+    opportunity_score: number;
+    discovered_at: Date;
+    last_checked_at: Date;
+  }>(
+    `select *
+    from bounty_tracks
+    order by opportunity_score desc, last_checked_at desc
+    limit $1`,
+    [Math.max(1, Math.min(50, limit))],
+  );
+
+  return result.rows.map((row) => ({
+    id: row.id,
+    hackathonName: row.hackathon_name,
+    hackathonUrl: row.hackathon_url,
+    platform: row.platform,
+    trackName: row.track_name,
+    sponsor: row.sponsor,
+    prize: row.prize,
+    requiredPrimitive: row.required_primitive,
+    judgingText: row.judging_text,
+    rawText: row.raw_text,
+    tags: parseStringArray(row.tags),
+    opportunityScore: row.opportunity_score,
     discoveredAt: row.discovered_at.toISOString(),
     lastCheckedAt: row.last_checked_at.toISOString(),
   }));
@@ -1039,6 +1177,23 @@ async function ensureSchema(db: Pool): Promise<void> {
       last_checked_at timestamptz not null
     );
 
+    create table if not exists bounty_tracks (
+      id text primary key,
+      hackathon_name text not null,
+      hackathon_url text not null,
+      platform text not null,
+      track_name text not null,
+      sponsor text,
+      prize text,
+      required_primitive text not null,
+      judging_text text not null,
+      raw_text text not null,
+      tags jsonb not null,
+      opportunity_score integer not null,
+      discovered_at timestamptz not null,
+      last_checked_at timestamptz not null
+    );
+
     alter table hackathon_opportunities add column if not exists event_type text not null default 'unknown';
     alter table hackathon_opportunities add column if not exists online_eligible boolean not null default false;
     alter table hackathon_opportunities add column if not exists strategic_use text not null default 'trend';
@@ -1099,6 +1254,8 @@ async function ensureSchema(db: Pool): Promise<void> {
     create index if not exists hackathon_opportunities_score_idx on hackathon_opportunities(opportunity_score desc);
     create index if not exists hackathon_opportunities_ends_at_idx on hackathon_opportunities(ends_at asc);
     create index if not exists hackathon_opportunities_online_idx on hackathon_opportunities(online_eligible, strategic_use);
+    create index if not exists bounty_tracks_score_idx on bounty_tracks(opportunity_score desc);
+    create index if not exists bounty_tracks_hackathon_idx on bounty_tracks(hackathon_url);
     create index if not exists problem_evidence_chain_idx on problem_evidence(lower(chain));
     create index if not exists problem_evidence_created_idx on problem_evidence(created_at desc);
     create index if not exists chain_problem_clusters_rank_idx on chain_problem_clusters(severity, evidence_count desc);

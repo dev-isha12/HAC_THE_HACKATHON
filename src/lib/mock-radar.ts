@@ -39,6 +39,7 @@ export function createMockRadarResult(input: Partial<RadarRequest>): RadarResult
       ideaType: "problem-derived",
       originProblem: "Smoke-test transaction failures are hard to debug",
       originHackathon: "Smoke Hackathon",
+      originBounty: "Smoke bounty",
       knowledgeBasis: "Synthetic smoke-mode chain knowledge.",
       hackathonBasis: "Synthetic smoke-mode hackathon context.",
       judgeBasis: "unknown from current sources",

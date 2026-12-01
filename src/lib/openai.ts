@@ -126,7 +126,7 @@ Task:
 8. Prefer ideas connected to recurring problems, but only if the angle is not stale.
 9. For each idea, explain how it follows from stored chain knowledge, the hackathon circumstances, judge/sponsor signals, and previous winner patterns.
 10. If judge identities, judge blog posts, or previous winner evidence is not present in the provided sources/memory, write "unknown from current sources" instead of inventing it.
-11. For problem-derived ideas, set ideaType="problem-derived", originProblem to the source problem, and originHackathon to the paired hackathon.
+11. For problem-derived ideas, set ideaType="problem-derived", originProblem to the source problem, originHackathon to the paired hackathon, and originBounty to the exact bounty/track if one is used.
 12. Do not output generic ideas. Each idea must feel chosen for this specific chain + hackathon + evidence context.
 
 Return JSON with this exact shape:
@@ -149,6 +149,7 @@ Return JSON with this exact shape:
       "ideaType": "problem-derived | wildcard",
       "originProblem": "problem this idea solves, or empty for wildcard",
       "originHackathon": "paired hackathon name, or empty if none",
+      "originBounty": "exact bounty/track name, or empty if none",
       "knowledgeBasis": "which stored chain knowledge/problem evidence supports this idea",
       "hackathonBasis": "what about the hackathon type/sponsors/prizes/tracks makes this idea fit, or unknown from current sources",
       "judgeBasis": "what judges/judge blogs/sponsor decision signals suggest, or unknown from current sources",
@@ -234,6 +235,18 @@ function formatMemoryContext(memory: RadarMemoryContext): string {
     );
   }
 
+  if (memory.activeBounties.length) {
+    sections.push(
+      [
+        "Active bounty/track requirements. These outrank general chain problems. Prefer ideas that directly satisfy a track:",
+        ...memory.activeBounties.map(
+          (item) =>
+            `- ${item.hackathonName} / ${item.trackName} | sponsor=${item.sponsor ?? "unknown"} | prize=${item.prize ?? "unknown"} | primitive=${item.requiredPrimitive} | score=${item.opportunityScore} | judging=${item.judgingText.slice(0, 260)} | ${item.hackathonUrl}`,
+        ),
+      ].join("\n"),
+    );
+  }
+
   if (memory.minedProblems.length) {
     sections.push(
       [
@@ -314,6 +327,7 @@ function normalizeIdea(value: unknown, index: number): IdeaCard | null {
     ideaType: enumValue<NonNullable<IdeaCard["ideaType"]>>(record.ideaType, ["problem-derived", "wildcard"], "problem-derived"),
     originProblem: stringValue(record.originProblem, ""),
     originHackathon: stringValue(record.originHackathon, ""),
+    originBounty: stringValue(record.originBounty, ""),
     knowledgeBasis: stringValue(record.knowledgeBasis, "unknown from current sources"),
     hackathonBasis: stringValue(record.hackathonBasis, "unknown from current sources"),
     judgeBasis: stringValue(record.judgeBasis, "unknown from current sources"),
@@ -372,6 +386,7 @@ function fallbackSynthesis(request: RadarRequest, sources: FetchedSource[]): Ope
       ideaType: "problem-derived",
       originProblem: "Missing model synthesis",
       originHackathon: "",
+      originBounty: "",
       knowledgeBasis: "unknown from current sources",
       hackathonBasis: "unknown from current sources",
       judgeBasis: "unknown from current sources",

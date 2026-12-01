@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, ReactNode, useEffect, useMemo, useState } from "react";
-import type { ChainProblemCluster, HackathonOpportunity, KnowledgeStat, RadarResult, RankedIdea, RecentRun, WinnerPattern } from "@/lib/types";
+import type { BountyTrack, ChainProblemCluster, HackathonOpportunity, KnowledgeStat, RadarResult, RankedIdea, RecentRun, WinnerPattern } from "@/lib/types";
 
 const DEFAULT_CHAINS = "Solana, Ethereum, Base, Monad";
 
@@ -19,6 +19,7 @@ export function RadarConsole() {
   const [recentRuns, setRecentRuns] = useState<RecentRun[]>([]);
   const [knowledgeStats, setKnowledgeStats] = useState<KnowledgeStat[]>([]);
   const [hackathons, setHackathons] = useState<HackathonOpportunity[]>([]);
+  const [bounties, setBounties] = useState<BountyTrack[]>([]);
   const [problemClusters, setProblemClusters] = useState<ChainProblemCluster[]>([]);
   const [winnerPatterns, setWinnerPatterns] = useState<WinnerPattern[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -33,6 +34,7 @@ export function RadarConsole() {
     void loadRecentRuns();
     void loadKnowledgeStats();
     void loadHackathons();
+    void loadBounties();
     void loadProblems();
     void loadWinnerPatterns();
   }, []);
@@ -64,6 +66,16 @@ export function RadarConsole() {
       if (response.ok) setHackathons((json.hackathons ?? []) as HackathonOpportunity[]);
     } catch {
       setHackathons([]);
+    }
+  }
+
+  async function loadBounties() {
+    try {
+      const response = await fetch("/api/bounties");
+      const json = await response.json();
+      if (response.ok) setBounties((json.bounties ?? []) as BountyTrack[]);
+    } catch {
+      setBounties([]);
     }
   }
 
@@ -113,6 +125,7 @@ export function RadarConsole() {
       await loadRecentRuns();
       await loadKnowledgeStats();
       await loadHackathons();
+      await loadBounties();
       await loadProblems();
       await loadWinnerPatterns();
     } catch (runError) {
@@ -234,6 +247,7 @@ export function RadarConsole() {
 
       <RecentRuns runs={recentRuns} />
       <HackathonPanel hackathons={hackathons} />
+      <BountyPanel bounties={bounties} />
       <ProblemPanel problems={problemClusters} />
       <WinnerPatternPanel patterns={winnerPatterns} />
       <KnowledgeStats stats={knowledgeStats} />
@@ -363,6 +377,59 @@ function HackathonPanel({ hackathons }: { hackathons: HackathonOpportunity[] }) 
               className="mt-4 inline-flex min-h-10 items-center rounded-full border border-neutral-200 px-3 text-sm font-medium text-neutral-900 transition hover:bg-neutral-100 focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2 dark:border-neutral-800 dark:text-neutral-100 dark:hover:bg-neutral-900 dark:focus-visible:ring-neutral-200"
             >
               Open
+            </a>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function BountyPanel({ bounties }: { bounties: BountyTrack[] }) {
+  if (!bounties.length) return null;
+
+  return (
+    <section className="rounded-3xl border border-neutral-200 bg-white p-5 shadow-sm dark:border-neutral-800 dark:bg-neutral-950">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold text-neutral-950 dark:text-neutral-50">Bounty track miner</h2>
+          <p className="mt-1 text-sm leading-6 text-neutral-600 dark:text-neutral-400">
+            Exact tracks, sponsor requirements, primitives, and judging text. This is the highest-priority idea signal.
+          </p>
+        </div>
+        <span className="rounded-full bg-neutral-100 px-3 py-1 text-xs font-medium text-neutral-600 dark:bg-neutral-900 dark:text-neutral-300">
+          {bounties.length} tracks
+        </span>
+      </div>
+      <div className="mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+        {bounties.slice(0, 6).map((bounty) => (
+          <article key={bounty.id} className="rounded-2xl border border-neutral-200 p-4 dark:border-neutral-800">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-xs font-medium uppercase tracking-wide text-neutral-500">{bounty.hackathonName}</p>
+                <h3 className="mt-1 line-clamp-2 font-semibold text-neutral-950 dark:text-neutral-50">{bounty.trackName}</h3>
+              </div>
+              <span className="rounded-full bg-neutral-950 px-2.5 py-1 font-mono text-xs tabular-nums text-white dark:bg-neutral-50 dark:text-neutral-950">
+                {formatScore(bounty.opportunityScore)}
+              </span>
+            </div>
+            <p className="mt-3 line-clamp-2 text-sm leading-6 text-neutral-600 dark:text-neutral-400">
+              {bounty.requiredPrimitive}
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {[bounty.sponsor, bounty.prize, ...bounty.tags].filter(Boolean).slice(0, 5).map((tag) => (
+                <span key={String(tag)} className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs text-neutral-600 dark:bg-neutral-900 dark:text-neutral-300">
+                  {tag}
+                </span>
+              ))}
+            </div>
+            <a
+              href={bounty.hackathonUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-4 inline-flex min-h-10 items-center rounded-full border border-neutral-200 px-3 text-sm font-medium text-neutral-900 transition hover:bg-neutral-100 focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2 dark:border-neutral-800 dark:text-neutral-100 dark:hover:bg-neutral-900 dark:focus-visible:ring-neutral-200"
+            >
+              Track source
             </a>
           </article>
         ))}
@@ -647,11 +714,13 @@ function IdeaRow({ idea, rank }: { idea: RankedIdea; rank: number }) {
           </div>
           <h3 className="mt-2 font-semibold text-neutral-950 dark:text-neutral-50">{idea.title}</h3>
           <p className="mt-1 text-sm leading-6 text-neutral-600 dark:text-neutral-400">{idea.oneLiner}</p>
-          {idea.originProblem || idea.originHackathon ? (
+          {idea.originProblem || idea.originHackathon || idea.originBounty ? (
             <p className="mt-2 line-clamp-2 text-xs leading-5 text-neutral-500 dark:text-neutral-500">
               {idea.originProblem ? `Problem: ${idea.originProblem}` : ""}
-              {idea.originProblem && idea.originHackathon ? " · " : ""}
+              {idea.originProblem && (idea.originHackathon || idea.originBounty) ? " · " : ""}
               {idea.originHackathon ? `Hackathon: ${idea.originHackathon}` : ""}
+              {idea.originHackathon && idea.originBounty ? " · " : ""}
+              {idea.originBounty ? `Bounty: ${idea.originBounty}` : ""}
             </p>
           ) : null}
         </div>

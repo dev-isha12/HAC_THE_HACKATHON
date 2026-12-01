@@ -42,6 +42,7 @@ export type IdeaCard = {
   ideaType?: "problem-derived" | "wildcard";
   originProblem?: string;
   originHackathon?: string;
+  originBounty?: string;
   knowledgeBasis?: string;
   hackathonBasis?: string;
   judgeBasis?: string;
@@ -173,6 +174,17 @@ export type RadarMemoryContext = {
     endsAt: string | null;
     opportunityScore: number;
     reason: string;
+    tags: string[];
+  }>;
+  activeBounties: Array<{
+    hackathonName: string;
+    hackathonUrl: string;
+    trackName: string;
+    sponsor: string | null;
+    prize: string | null;
+    requiredPrimitive: string;
+    judgingText: string;
+    opportunityScore: number;
     tags: string[];
   }>;
   minedProblems: Array<{
@@ -324,5 +336,31 @@ export type WinnerPatternRefreshResult = {
   discoveredSources: number;
   patternsStored: number;
   top: WinnerPattern[];
+  warnings: string[];
+};
+
+export type BountyTrack = {
+  id: string;
+  hackathonName: string;
+  hackathonUrl: string;
+  platform: string;
+  trackName: string;
+  sponsor: string | null;
+  prize: string | null;
+  requiredPrimitive: string;
+  judgingText: string;
+  rawText: string;
+  tags: string[];
+  opportunityScore: number;
+  discoveredAt: string;
+  lastCheckedAt: string;
+};
+
+export type BountyRefreshResult = {
+  runId: string;
+  hackathonsScanned: number;
+  tracksFound: number;
+  tracksStored: number;
+  top: BountyTrack[];
   warnings: string[];
 };

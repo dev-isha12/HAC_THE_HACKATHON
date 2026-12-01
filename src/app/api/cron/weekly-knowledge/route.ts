@@ -1,3 +1,4 @@
+import { refreshBountyTracks } from "@/lib/bounty-track-miner";
 import { refreshHackathons } from "@/lib/hackathon-discovery";
 import { refreshKnowledge } from "@/lib/knowledge-refresh";
 import { refreshProblems } from "@/lib/problem-miner";
@@ -9,13 +10,14 @@ export async function GET(request: Request) {
   if (unauthorized) return unauthorized;
 
   try {
-    const [knowledge, hackathons, problems, winners] = await Promise.all([
+    const [knowledge, hackathons, bounties, problems, winners] = await Promise.all([
       refreshKnowledge({ mode: "weekly" }),
       refreshHackathons(),
+      refreshBountyTracks(),
       refreshProblems(),
       refreshWinnerPatterns(),
     ]);
-    return Response.json({ knowledge, hackathons, problems, winners });
+    return Response.json({ knowledge, hackathons, bounties, problems, winners });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown weekly knowledge refresh failure";
     return Response.json({ error: message }, { status: 500 });
