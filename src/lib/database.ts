@@ -647,9 +647,11 @@ export async function listTopHackathons(limit = 8): Promise<HackathonOpportunity
       and online_eligible = true
       and strategic_use = 'target'
       and lower(name) not in ('ethglobal.com', 'events', 'upcoming', 'past')
+      and lower(name) !~ '(superteamblack|leaderboard|sponsor$|themes$)'
       and url !~* '\\.(png|jpg|jpeg|gif|webp|svg|ico)(\\?|$)'
       and url !~* 'hackathons\\.solana\\.com/?$'
       and url !~* 'hackathons\\.solana\\.com/(hackathons|themes)/?$'
+      and url !~* 'superteamblack\\.com'
       and url ~* '(hack|devpost|ethglobal|dorahacks|colosseum|encode|superteam|bounty|earn|event)'
     order by opportunity_score desc, ends_at asc nulls last
     limit $1`,

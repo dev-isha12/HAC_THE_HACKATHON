@@ -52,6 +52,9 @@ export async function refreshHackathons(): Promise<HackathonRefreshResult> {
   const warnings: string[] = [];
 
   const raw = [
+    ...(await discoverSolanaHackathons(warnings)),
+    ...(await discoverSuperteam(warnings)),
+    ...discoverKnownEthOnline(),
     ...(await discoverDevpost(warnings)),
     ...(await discoverEthGlobal(warnings)),
     ...(await discoverDoraHacks(warnings)),
@@ -74,6 +77,135 @@ export async function refreshHackathons(): Promise<HackathonRefreshResult> {
     top,
     warnings,
   };
+}
+
+async function discoverSolanaHackathons(warnings: string[]): Promise<RawHackathon[]> {
+  try {
+    const index = await fetchReadableText("https://hackathons.solana.com/");
+    const links = [...new Set(index.match(/\/hackathons\/[a-z0-9-]+/gi) ?? [])]
+      .filter((link) => !["/hackathons/perps-and-prediction-markets/submit"].includes(link))
+      .slice(0, 8);
+    const items: RawHackathon[] = [];
+
+    for (const link of links) {
+      const url = `https://hackathons.solana.com${link}`;
+      const detail = await fetchReadableText(url);
+      const name = extractHeading(detail) || titleFromUrl(url);
+      const prizePool = matchAfterLabel(detail, "Prize pool") || matchMoney(detail);
+      const submissionsClose = extractDateLike(detail, "Submissions close");
+      const schedule = matchAfterLabel(detail, "Schedule");
+      const description = extractDescription(detail, name);
+      const partnerLines = extractSectionLines(detail, "Partners").slice(0, 5);
+      const whatToBuild = extractSectionLines(detail, "What to build").slice(0, 8);
+      const judging = extractSectionLines(detail, "Judging").slice(0, 4);
+      const mode: HackathonOpportunity["mode"] = /submit project|submissions close|once funded|register/i.test(detail) ? "online" : "unknown";
+      const eventType: HackathonOpportunity["eventType"] = /once funded|seeking sponsors/i.test(detail) ? "bounty" : "online";
+      items.push({
+        name,
+        url,
+        platform: "Other",
+        source: "solana-hackathons",
+        description: [description, whatToBuild.join(" "), judging.join(" "), partnerLines.join(" ")].filter(Boolean).join("\n").slice(0, 1_500),
+        startsAt: null,
+        endsAt: submissionsClose,
+        mode,
+        eventType,
+        location: null,
+        prizePool,
+        tags: [
+          "solana",
+          "remote",
+          "online",
+          eventType,
+          ...name.toLowerCase().split(/\s+/).filter((word) => word.length > 3),
+          ...partnerLines.join(" ").toLowerCase().split(/\s+/).filter((word) => word.length > 4).slice(0, 6),
+        ],
+      });
+      if (schedule && !items[items.length - 1].description.includes(schedule)) {
+        items[items.length - 1].description += `\nSchedule: ${schedule}`;
+      }
+    }
+
+    return items;
+  } catch (error) {
+    warnings.push(`Solana hackathons discovery failed: ${error instanceof Error ? error.message : "unknown error"}`);
+    return [];
+  }
+}
+
+async function discoverSuperteam(warnings: string[]): Promise<RawHackathon[]> {
+  const url = "https://earn.superteam.fun/hackathon/crypto-worlds-fair";
+  try {
+    const text = await fetchReadableText(url);
+    return [
+      {
+        name: "Superteam Earn — Crypto World's Fair Sidetracks",
+        url,
+        platform: "Other",
+        source: "superteam-earn",
+        description:
+          extractDescription(text, "Crypto World's Fair") ||
+          "Submit to sidetracks of the latest Solana Global Hackathon. Superteam Earn hosts Solana bounties, grants, projects, and hackathon side tracks.",
+        startsAt: null,
+        endsAt: null,
+        mode: "online",
+        eventType: "bounty",
+        location: null,
+        prizePool: matchAfterLabel(text, "Total Prizes") || null,
+        tags: ["solana", "superteam", "colosseum", "crypto world's fair", "sidetracks", "remote", "bounty"],
+      },
+    ];
+  } catch (error) {
+    warnings.push(`Superteam discovery failed: ${error instanceof Error ? error.message : "unknown error"}`);
+    return [];
+  }
+}
+
+function discoverKnownEthOnline(): RawHackathon[] {
+  return [
+    {
+      name: "ETHGlobal Agentic Markets",
+      url: "https://ethglobal.com/events/agenticmarkets",
+      platform: "ETHGlobal",
+      source: "known-ethglobal-online",
+      description: "Async ETHGlobal hackathon focused on agentic markets. Direct page may be bot-protected, so treat as known online target and verify with secondary sources.",
+      startsAt: null,
+      endsAt: null,
+      mode: "online",
+      eventType: "async",
+      location: null,
+      prizePool: null,
+      tags: ["ethereum", "ethglobal", "async", "online", "agents", "markets"],
+    },
+    {
+      name: "ETHOnline",
+      url: "https://ethglobal.com/events/ethonline2026",
+      platform: "ETHGlobal",
+      source: "known-ethglobal-online",
+      description: "ETHGlobal's online/async flagship hackathon. Use as trend/target when active; verify date and tracks from secondary sources if ETHGlobal page is protected.",
+      startsAt: null,
+      endsAt: null,
+      mode: "online",
+      eventType: "async",
+      location: null,
+      prizePool: null,
+      tags: ["ethereum", "ethglobal", "ethonline", "async", "online"],
+    },
+    {
+      name: "ETHGlobal Open Agents",
+      url: "https://ethglobal.com/events/openagents",
+      platform: "ETHGlobal",
+      source: "known-ethglobal-online",
+      description: "ETHGlobal online/async agent hackathon signal. Use for AI x crypto winner-pattern context and verify activity from secondary sources.",
+      startsAt: null,
+      endsAt: null,
+      mode: "online",
+      eventType: "async",
+      location: null,
+      prizePool: null,
+      tags: ["ethereum", "ethglobal", "open agents", "ai", "async", "online"],
+    },
+  ];
 }
 
 async function discoverDevpost(warnings: string[]): Promise<RawHackathon[]> {
@@ -123,6 +255,74 @@ async function discoverDevpost(warnings: string[]): Promise<RawHackathon[]> {
     warnings.push(`Devpost discovery failed: ${error instanceof Error ? error.message : "unknown error"}`);
     return [];
   }
+}
+
+async function fetchText(url: string): Promise<string> {
+  const response = await fetch(url, {
+    signal: AbortSignal.timeout(18_000),
+    headers: {
+      Accept: "text/html,text/markdown,text/plain",
+      "User-Agent": "JudgeSwarmRadar/0.5 (+remote hackathon discovery)",
+    },
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`);
+  const raw = await response.text();
+  return raw
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+async function fetchReadableText(url: string): Promise<string> {
+  const direct = await fetchText(url).catch(() => "");
+  if (direct.length > 1_200 && /hackathon|submissions|bounties|prize|judging/i.test(direct)) return direct;
+  const reader = await fetchText(`https://r.jina.ai/${url}`).catch(() => "");
+  return reader.length > direct.length ? reader : direct;
+}
+
+function extractHeading(text: string): string {
+  return text.match(/#\s+([^\n]+)/)?.[1]?.trim() || text.match(/\b(LIVE|SEEKING SPONSORS)[^#]*#\s*([A-Z][^#]+)/)?.[2]?.trim() || "";
+}
+
+function matchAfterLabel(text: string, label: string): string | null {
+  const pattern = new RegExp(`${escapeRegExp(label)}\\s*:?\\s*([^\\n]{1,120})`, "i");
+  return text.match(pattern)?.[1]?.trim() ?? null;
+}
+
+function matchMoney(text: string): string | null {
+  return text.match(/\$[\d,]+(?:\s*(?:main track|prizes|goal|bounties))?/i)?.[0] ?? null;
+}
+
+function extractDateLike(text: string, label: string): string | null {
+  const section = matchAfterLabel(text, label);
+  if (!section) return null;
+  const parsed = Date.parse(section.replace(/in \d+ days?/i, ""));
+  return Number.isFinite(parsed) ? new Date(parsed).toISOString() : null;
+}
+
+function extractDescription(text: string, name: string): string {
+  const index = text.toLowerCase().indexOf(name.toLowerCase());
+  if (index === -1) return "";
+  return text.slice(index + name.length, index + name.length + 900).trim();
+}
+
+function extractSectionLines(text: string, sectionName: string): string[] {
+  const index = text.toLowerCase().indexOf(sectionName.toLowerCase());
+  if (index === -1) return [];
+  const slice = text.slice(index + sectionName.length, index + sectionName.length + 1_500);
+  return slice
+    .split(/(?:\s-\s|\. |\n)/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 20)
+    .slice(0, 10);
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 async function discoverEthGlobal(warnings: string[]): Promise<RawHackathon[]> {
@@ -417,6 +617,8 @@ function isLikelyHackathonUrl(url: string): boolean {
     const full = `${host} ${parsed.pathname}`.toLowerCase();
     if (/\.(png|jpg|jpeg|gif|webp|svg|ico|css|js|woff|woff2)$/i.test(parsed.pathname)) return false;
     if (host.includes("youtube") || host.includes("google") || host.includes("x.com")) return false;
+    if (host === "hackathons.solana.com" && !/^\/hackathons\/[a-z0-9-]+\/?$/i.test(parsed.pathname)) return false;
+    if (/superteam\.fun/.test(host) && /\/earn\/(all|grants|feed)/.test(parsed.pathname)) return false;
     return /hackathon|\/hack|devpost|ethglobal|dorahacks|colosseum|encode|superteam|bounty|\/earn|event/i.test(full);
   } catch {
     return false;
