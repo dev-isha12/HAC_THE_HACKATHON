@@ -124,8 +124,15 @@ const SEARCH_QUERIES = [
 
 const BACKFILL_SEARCH_QUERIES = [
   ...SEARCH_QUERIES,
+  { ecosystem: "Solana" as const, query: "Solana Riptide 2022 hackathon winners projects" },
+  { ecosystem: "Solana" as const, query: "Solana Summer Camp 2022 hackathon winners projects" },
+  { ecosystem: "Solana" as const, query: "Solana Sandstorm 2023 virtual hackathon winners projects" },
+  { ecosystem: "Solana" as const, query: "Solana Grizzlython 2023 hackathon winners projects" },
+  { ecosystem: "Solana" as const, query: "Solana Hyperdrive 2023 hackathon winners projects" },
   { ecosystem: "Solana" as const, query: "Solana Renaissance hackathon winners Colosseum" },
   { ecosystem: "Solana" as const, query: "Solana Radar hackathon winners Colosseum projects" },
+  { ecosystem: "Solana" as const, query: "Solana Breakout 2025 hackathon winners Colosseum projects" },
+  { ecosystem: "Solana" as const, query: "Solana Cypherpunk 2025 hackathon winners Colosseum projects" },
   { ecosystem: "Solana" as const, query: "Solana Grizzlython winners project patterns" },
   { ecosystem: "Solana" as const, query: "Solana Summer Camp hackathon winners projects" },
   { ecosystem: "Ethereum" as const, query: "ETHGlobal ETHOnline winners finalist projects sponsor bounties" },

@@ -1,0 +1,65 @@
+{
+  "ecosystem": "Solana",
+  "sources": [
+    "Superteam India",
+    "Superteam Earn",
+    "Solana Hackathon Archive",
+    "Colosseum"
+  ],
+  "hackathons": [
+    {
+      "name": "Solana Riptide",
+      "year": 2022,
+      "format": "Global online",
+      "onlineEligible": true
+    },
+    {
+      "name": "Solana Summer Camp",
+      "year": 2022,
+      "format": "Global online",
+      "onlineEligible": true
+    },
+    {
+      "name": "Solana Sandstorm",
+      "year": 2023,
+      "format": "Virtual",
+      "onlineEligible": true
+    },
+    {
+      "name": "Solana Grizzlython",
+      "year": 2023,
+      "format": "Global online",
+      "onlineEligible": true
+    },
+    {
+      "name": "Solana Hyperdrive",
+      "year": 2023,
+      "format": "Global online",
+      "onlineEligible": true
+    },
+    {
+      "name": "Solana Renaissance",
+      "year": 2024,
+      "format": "Global online",
+      "onlineEligible": true
+    },
+    {
+      "name": "Solana Radar",
+      "year": 2024,
+      "format": "Global online",
+      "onlineEligible": true
+    },
+    {
+      "name": "Solana Breakout",
+      "year": 2025,
+      "format": "Global online",
+      "onlineEligible": true
+    },
+    {
+      "name": "Solana Cypherpunk",
+      "year": 2025,
+      "format": "Global online",
+      "onlineEligible": true
+    }
+  ]
+}

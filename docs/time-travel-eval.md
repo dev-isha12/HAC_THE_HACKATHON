@@ -47,4 +47,24 @@ The goal is not to prove exact prediction. The goal is to find:
 - `ethglobal-cannes-2025`
 - `ethglobal-taipei-2025`
 
+Solana/Colosseum archive scaffolding lives in:
+
+```text
+data/hackathons/solana-colosseum-archive.json
+```
+
+Known major online Solana hackathons:
+
+- Solana Riptide 2022
+- Solana Summer Camp 2022
+- Solana Sandstorm 2023
+- Solana Grizzlython 2023
+- Solana Hyperdrive 2023
+- Solana Renaissance 2024
+- Solana Radar 2024
+- Solana Breakout 2025
+- Solana Cypherpunk 2025
+
+These are not included in default scoring until actual winners/finalists are filled in.
+
 Add more fixtures as we collect reliable historical winner data.

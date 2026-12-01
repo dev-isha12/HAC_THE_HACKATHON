@@ -177,6 +177,48 @@ export const FIXTURES = [
       "Simple demos with clear user stories mattered.",
     ],
   },
+  {
+    id: "solana-cypherpunk-2025",
+    name: "Solana Cypherpunk 2025",
+    cutoffDate: "2025-01-01",
+    organizer: "Colosseum / Solana",
+    preEventBrief:
+      "Global online Solana hackathon. Likely strong fit for privacy, security, censorship resistance, payments, wallets, consumer apps, DePIN, DeFi, and Solana-native performance demos.",
+    knownContextBefore: [
+      "Format is global online.",
+      "Solana hackathons historically reward working Solana-native demos, clear product wedges, and ecosystem-aligned primitives.",
+      "Exact bounty tracks and winners are not yet filled in this fixture.",
+    ],
+    bountyTracksBefore: [],
+    actualWinners: [],
+    winnerPatterns: [
+      "Solana-native implementation matters more than generic Web3 framing.",
+      "Working demos and clear product wedges matter.",
+      "Ecosystem-aligned primitives and sponsor tracks can dominate winner selection.",
+    ],
+    pendingWinnerData: true,
+  },
+  {
+    id: "solana-breakout-2025",
+    name: "Solana Breakout 2025",
+    cutoffDate: "2025-01-01",
+    organizer: "Colosseum / Solana",
+    preEventBrief:
+      "Global online Solana hackathon. Likely strong fit for consumer apps, payments, mobile, trading, DeFi, infrastructure, and Solana-specific developer tooling.",
+    knownContextBefore: [
+      "Format is global online.",
+      "Solana online hackathons can reward both product and infrastructure when the demo is sharp and Solana-native.",
+      "Exact bounty tracks and winners are not yet filled in this fixture.",
+    ],
+    bountyTracksBefore: [],
+    actualWinners: [],
+    winnerPatterns: [
+      "Solana-native implementation matters more than generic Web3 framing.",
+      "Consumer and infrastructure projects can both win if the demo is clear.",
+      "Sponsor/ecosystem fit should be treated as a primary signal.",
+    ],
+    pendingWinnerData: true,
+  },
 ];
 
 const STOPWORDS = new Set(
@@ -498,7 +540,10 @@ export function printReport(result) {
 export async function runEvaluation(selectedId = "all", strategyId = "circumstance") {
   loadEnv();
   const strategy = STRATEGIES[strategyId] ?? STRATEGIES.circumstance;
-  const selected = selectedId === "all" ? FIXTURES : FIXTURES.filter((fixture) => fixture.id === selectedId);
+  const selected =
+    selectedId === "all"
+      ? FIXTURES.filter((fixture) => !fixture.pendingWinnerData)
+      : FIXTURES.filter((fixture) => fixture.id === selectedId);
   if (!selected.length) {
     throw new Error(`Unknown fixture "${selectedId}". Available: ${FIXTURES.map((fixture) => fixture.id).join(", ")}`);
   }
