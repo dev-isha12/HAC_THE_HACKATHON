@@ -320,6 +320,7 @@ export type WinnerPattern = {
 
 export type WinnerPatternRefreshResult = {
   runId: string;
+  mode: "refresh" | "backfill";
   discoveredSources: number;
   patternsStored: number;
   top: WinnerPattern[];

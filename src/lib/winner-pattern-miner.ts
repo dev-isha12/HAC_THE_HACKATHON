@@ -122,10 +122,30 @@ const SEARCH_QUERIES = [
   { ecosystem: "Monad" as const, query: "Monad hackathon winners projects bounty" },
 ];
 
-export async function refreshWinnerPatterns(): Promise<WinnerPatternRefreshResult> {
-  const runId = `winners-${new Date().toISOString().replace(/[:.]/g, "-")}`;
+const BACKFILL_SEARCH_QUERIES = [
+  ...SEARCH_QUERIES,
+  { ecosystem: "Solana" as const, query: "Solana Renaissance hackathon winners Colosseum" },
+  { ecosystem: "Solana" as const, query: "Solana Radar hackathon winners Colosseum projects" },
+  { ecosystem: "Solana" as const, query: "Solana Grizzlython winners project patterns" },
+  { ecosystem: "Solana" as const, query: "Solana Summer Camp hackathon winners projects" },
+  { ecosystem: "Ethereum" as const, query: "ETHGlobal ETHOnline winners finalist projects sponsor bounties" },
+  { ecosystem: "Ethereum" as const, query: "ETHGlobal HackMoney winners DeFi projects sponsor tracks" },
+  { ecosystem: "Ethereum" as const, query: "ETHGlobal Agentic Ethereum finalists winners projects" },
+  { ecosystem: "Ethereum" as const, query: "ETHGlobal Open Agents hackathon winners projects" },
+  { ecosystem: "Base" as const, query: "Base Onchain Summer winners hackathon projects" },
+  { ecosystem: "Base" as const, query: "Base builder hackathon winners onchain apps" },
+  { ecosystem: "Monad" as const, query: "Monad Madness hackathon winners projects" },
+  { ecosystem: "Monad" as const, query: "Monad Metropolis hackathon winners projects" },
+  { ecosystem: "Multi-chain" as const, query: "DoraHacks web3 hackathon winners projects blockchain" },
+  { ecosystem: "Multi-chain" as const, query: "Devpost web3 blockchain hackathon winners projects" },
+];
+
+export async function refreshWinnerPatterns(options: { mode?: "refresh" | "backfill" } = {}): Promise<WinnerPatternRefreshResult> {
+  const mode = options.mode ?? "refresh";
+  const runId = `winners-${mode}-${new Date().toISOString().replace(/[:.]/g, "-")}`;
   const warnings: string[] = [];
-  const sources = dedupeSources([...SEEDED_WINNER_SOURCES, ...(await discoverWinnerSources(warnings))]).slice(0, 30);
+  const discovered = await discoverWinnerSources(warnings, mode);
+  const sources = dedupeSources([...SEEDED_WINNER_SOURCES, ...discovered]).slice(0, mode === "backfill" ? 80 : 30);
 
   const fetched = await fetchSources(
     sources.map(
@@ -155,6 +175,7 @@ export async function refreshWinnerPatterns(): Promise<WinnerPatternRefreshResul
 
   return {
     runId,
+    mode,
     discoveredSources: sources.length,
     patternsStored: stored,
     top,
@@ -162,12 +183,13 @@ export async function refreshWinnerPatterns(): Promise<WinnerPatternRefreshResul
   };
 }
 
-async function discoverWinnerSources(warnings: string[]): Promise<WinnerSource[]> {
+async function discoverWinnerSources(warnings: string[], mode: "refresh" | "backfill"): Promise<WinnerSource[]> {
   const apiKey = getRealEnv("JINA_API_KEY");
   if (!apiKey) return [];
   const found: WinnerSource[] = [];
 
-  for (const search of SEARCH_QUERIES) {
+  const queries = mode === "backfill" ? BACKFILL_SEARCH_QUERIES : SEARCH_QUERIES;
+  for (const search of queries) {
     try {
       const response = await fetch(`https://s.jina.ai/?q=${encodeURIComponent(search.query)}`, {
         signal: AbortSignal.timeout(12_000),
@@ -181,7 +203,7 @@ async function discoverWinnerSources(warnings: string[]): Promise<WinnerSource[]
       const urls = [...new Set(text.match(/https?:\/\/[^\s)\]>"']+/g) ?? [])]
         .map((url) => url.replace(/[.,;]+$/, ""))
         .filter(isUsefulWinnerUrl)
-        .slice(0, 6);
+        .slice(0, mode === "backfill" ? 10 : 6);
       for (const url of urls) {
         found.push({
           ecosystem: search.ecosystem,

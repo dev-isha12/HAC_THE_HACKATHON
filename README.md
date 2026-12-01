@@ -126,6 +126,18 @@ Knowledge stats:
 curl http://localhost:3000/api/knowledge/stats
 ```
 
+Winner pattern refresh:
+
+```bash
+curl -X POST http://localhost:3000/api/winners/refresh
+```
+
+Broader historical winner corpus backfill:
+
+```bash
+curl -X POST http://localhost:3000/api/winners/backfill
+```
+
 See `docs/realtime-intelligence.md` for the open-source real-time monitoring plan and safety rules.
 
 ## Core rule

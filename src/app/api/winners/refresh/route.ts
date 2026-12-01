@@ -6,7 +6,7 @@ export async function POST(request: Request) {
   if (unauthorized) return unauthorized;
 
   try {
-    const result = await refreshWinnerPatterns();
+    const result = await refreshWinnerPatterns({ mode: "refresh" });
     return Response.json(result);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown winner pattern refresh failure";
