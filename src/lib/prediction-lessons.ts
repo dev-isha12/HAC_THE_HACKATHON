@@ -7,6 +7,8 @@ export const PREDICTION_LESSONS = [
   "For broad ETHGlobal-style events, cover the active narratives explicitly: consumer/social/payment, privacy/security, cross-chain, AI/DeFi, and simple demos with clear user stories.",
   "Prefer concrete demo artifacts over categories: adapters, modules, test harnesses, wallets, proof flows, checkout flows, games, simulators, or checkout experiences.",
   "When regional context exists, include at least one local payments/local currency/social coordination idea.",
+  "For Ethereum IRL events, model format matters: high demo bias and consumer story bias can beat abstract infrastructure, while online sponsor hackathons reward deeper protocol integrations.",
+  "For ETHGlobal city hackathons, include EIP/account-abstraction wallet UX, privacy/security, cross-chain, AI/DeFi, and consumer/payment narratives only when they match the event timing.",
   "If previous winner or judge evidence is unavailable, say unknown instead of inventing judge preferences.",
 ];
 

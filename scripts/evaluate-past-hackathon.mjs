@@ -41,6 +41,24 @@ export const FIXTURES = [
         judgingText: "Build a complete user-facing application using 1inch APIs to shape the future of DeFi.",
       },
     ],
+    hackathonContextModel: {
+      ecosystem: "Ethereum",
+      format: "online/async sponsor hackathon",
+      sponsorLiteralism: "very high",
+      demoBias: "medium",
+      technicalDepthBias: "high",
+      consumerStoryBias: "low",
+      completionBias: "high",
+      prizeEconomics: "Sponsor tracks dominate; target exact 1inch track prizes instead of broad grand-prize thinking.",
+      narrativesAtTime: ["intent-based swaps", "Fusion+", "cross-chain interoperability", "non-custodial infrastructure", "advanced limit orders"],
+      sponsorMomentum: ["1inch pushing Fusion+/cross-chain", "1inch Limit Order Protocol", "1inch APIs for complete apps"],
+      likelyWinningArchetypes: [
+        "specific target-chain 1inch Fusion+ implementation",
+        "limit order protocol extension",
+        "complete app built around 1inch APIs",
+      ],
+      antiPatterns: ["generic DeFi assistant", "portfolio dashboard without deep 1inch integration", "broad cross-chain pitch with no target-chain implementation"],
+    },
     actualWinners: [
       "Nether Swap — Sui 1inch cross-chain swap implementation",
       "GattaiSwap — Bitcoin and Monad cross-chain swap implementation",
@@ -102,6 +120,25 @@ export const FIXTURES = [
         judgingText: "Cross-chain and Bitcoin/EVM interoperability were active hackathon narratives.",
       },
     ],
+    hackathonContextModel: {
+      ecosystem: "Ethereum",
+      format: "IRL ETHGlobal city hackathon",
+      sponsorLiteralism: "medium",
+      demoBias: "very high",
+      technicalDepthBias: "medium",
+      consumerStoryBias: "high",
+      completionBias: "high",
+      prizeEconomics: "Finalist visibility rewards memorable demos; sponsor prizes still matter but broad finalist selection can reward consumer/privacy stories.",
+      narrativesAtTime: ["EIP-7702", "wallet UX", "privacy", "AI x crypto", "Bitcoin/EVM interoperability", "consumer crypto"],
+      sponsorMomentum: ["Ethereum account abstraction and wallet UX", "privacy and ZK", "cross-chain and Bitcoin interoperability"],
+      likelyWinningArchetypes: [
+        "one-tap wallet/payment experience",
+        "privacy-first wallet/browser/session app",
+        "Bitcoin/EVM atomic swap primitive",
+        "consumer/social app with an emotional IRL story",
+      ],
+      antiPatterns: ["generic DeFi dashboard", "abstract protocol with no demo story", "AI wrapper without onchain action"],
+    },
     actualWinners: [
       "BeamPay — EIP-7702 wallet-based ERC20 payments with metadata in one transaction",
       "Livestakes — parallel betting pools for hackathons",
@@ -162,6 +199,26 @@ export const FIXTURES = [
         judgingText: "Worldcoin sponsorship and privacy concerns make identity/privacy demos relevant.",
       },
     ],
+    hackathonContextModel: {
+      ecosystem: "Ethereum",
+      format: "IRL ETHGlobal regional first-time city hackathon",
+      sponsorLiteralism: "medium",
+      demoBias: "very high",
+      technicalDepthBias: "medium",
+      consumerStoryBias: "high",
+      completionBias: "high",
+      prizeEconomics: "Finalist selection likely rewards simple demo stories and sponsor-aligned use cases more than deep infrastructure.",
+      narrativesAtTime: ["AI x DeFi", "local payments", "prediction markets", "gamified trading", "privacy/doxxing exposure", "World ID"],
+      sponsorMomentum: ["1inch routing", "World ID proof-of-personhood", "Uniswap liquidity", "Polygon low-fee apps"],
+      likelyWinningArchetypes: [
+        "AI-powered DeFi agent",
+        "local currency/payment app",
+        "prediction market or trading game",
+        "privacy/doxxing exposure app",
+        "SMS/mobile crypto transfer",
+      ],
+      antiPatterns: ["infrastructure-heavy project with weak demo", "generic payment app without local/regional hook", "identity app that does not use World ID/proof-of-human narrative"],
+    },
     actualWinners: [
       "Signals — Bitcoin prediction market",
       "Dynavst — AI-powered DeFi agent",
@@ -266,6 +323,11 @@ export const STRATEGIES = {
     instructions:
       "Start from the bountyTracksBefore list. Generate ideas that directly satisfy exact track wording, required primitives, and sponsor asks. Use the strongest bounty tracks as the idea source, then add demo clarity and winner-pattern awareness. Do not output broad adjacent ideas.",
   },
+  ethContextModel: {
+    name: "ETH context model",
+    instructions:
+      "Use the Ethereum hackathon context model as the primary decision framework. Balance sponsor literalism, event format, narrative wave, demo bias, consumer story bias, technical depth, completion level, prize economics, and anti-patterns. Choose ideas that fit the specific context model, not generic Ethereum ideas.",
+  },
 };
 
 function loadEnv() {
@@ -324,6 +386,9 @@ ${fixture.knownContextBefore.map((item) => `- ${item}`).join("\n")}
 
 Known bounty / track text before event:
 ${formatBountyTracks(fixture.bountyTracksBefore)}
+
+Ethereum hackathon context model:
+${formatHackathonContextModel(fixture.hackathonContextModel)}
 
 Cutoff-valid historical winner patterns from DB:
 ${formatCutoffWinnerPatterns(cutoffWinnerPatterns)}
@@ -493,6 +558,24 @@ function formatBountyTracks(tracks = []) {
       ].join("\n"),
     )
     .join("\n");
+}
+
+function formatHackathonContextModel(model) {
+  if (!model) return "No structured hackathon context model available.";
+  return [
+    `ecosystem: ${model.ecosystem}`,
+    `format: ${model.format}`,
+    `sponsorLiteralism: ${model.sponsorLiteralism}`,
+    `demoBias: ${model.demoBias}`,
+    `technicalDepthBias: ${model.technicalDepthBias}`,
+    `consumerStoryBias: ${model.consumerStoryBias}`,
+    `completionBias: ${model.completionBias}`,
+    `prizeEconomics: ${model.prizeEconomics}`,
+    `narrativesAtTime: ${(model.narrativesAtTime ?? []).join("; ")}`,
+    `sponsorMomentum: ${(model.sponsorMomentum ?? []).join("; ")}`,
+    `likelyWinningArchetypes: ${(model.likelyWinningArchetypes ?? []).join("; ")}`,
+    `antiPatterns: ${(model.antiPatterns ?? []).join("; ")}`,
+  ].join("\n");
 }
 
 function formatSponsorIntelligence(sponsors = []) {
