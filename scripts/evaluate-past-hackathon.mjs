@@ -328,6 +328,11 @@ export const STRATEGIES = {
     instructions:
       "Use the Ethereum hackathon context model as the primary decision framework. Balance sponsor literalism, event format, narrative wave, demo bias, consumer story bias, technical depth, completion level, prize economics, and anti-patterns. Choose ideas that fit the specific context model, not generic Ethereum ideas.",
   },
+  archetypeLiteral: {
+    name: "Archetype literal",
+    instructions:
+      "Use the fixture's likelyWinningArchetypes and bountyTracksBefore literally. Generate one concrete implementation per likely archetype or bounty track. Do not abstract them into generic categories. The title and mechanism should preserve the archetype: e.g. AI DeFi agent, P2P local currency exchange, SMS crypto transfer, prediction market, private browsing wallet, EIP-7702 checkout, Fusion+ target-chain adapter.",
+  },
 };
 
 function loadEnv() {
