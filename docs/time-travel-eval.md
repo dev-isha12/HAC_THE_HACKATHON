@@ -34,6 +34,14 @@ To reduce leakage:
 - the prompt only includes pre-event information
 - actual winners are not included until after generation
 - judge/winner evidence must be marked unknown unless present
+- Neon/DB memory is disabled by default in the evaluator
+- set `ALLOW_EVAL_DB=1` only when explicitly testing cutoff-filtered DB memory
+
+Strict integrity check:
+
+```bash
+node scripts/tests/eth-eval-integrity.mjs
+```
 
 The goal is not to prove exact prediction. The goal is to find:
 

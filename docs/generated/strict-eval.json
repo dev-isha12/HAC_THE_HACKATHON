@@ -1,30 +1,31 @@
 {
-  "generatedAt": "2026-12-02T08:39:22.710Z",
+  "generatedAt": "2026-12-03T20:03:23.644Z",
   "strategyId": "sponsorLiteral",
   "strategyName": "Sponsor-track literalist",
-  "hits": 4,
-  "near": 6,
-  "miss": 5,
+  "hits": 2,
+  "near": 10,
+  "miss": 3,
   "score": 14,
   "results": [
     {
       "fixture": "unite-defi-2025",
       "hackathon": "Unite DeFi 2025",
       "hits": 0,
-      "near": 3,
-      "miss": 2,
+      "near": 4,
+      "miss": 1,
       "results": [
         {
           "idea": {
-            "title": "Fusion+ Sui Adapter",
-            "oneLiner": "A working 1inch Fusion+ cross-chain swap implementation between EVM chains and Sui using Move escrow contracts, hash/time-lock settlement, and a resolver demo.",
-            "targetTrack": "Cross-chain swaps — 1inch Fusion+ / cross-chain swap implementation on Sui",
-            "whyThisCouldWin": "It directly targets a named chain from the bounty text and implements the sponsor’s highest-priority primitive: 1inch Fusion+ style cross-chain swaps. A concrete EVM-to-Sui adapter with on-chain escrow, resolver flow, cancellation path, and a live demo would be much stronger than a generic interoperability pitch.",
-            "risks": "Sui Move integration complexity could make a fully reliable atomic flow hard within the hackathon. The project needs a clean demo proving lock, fill, reveal/settle, and refund paths rather than only presenting architecture.",
+            "title": "Sui Fusion+ Resolver",
+            "oneLiner": "A working 1inch Fusion+ cross-chain swap implementation between Ethereum and Sui using Sui Move escrow contracts and an off-chain resolver flow.",
+            "targetTrack": "Cross-chain swaps — 1inch Fusion+ / cross-chain swap implementation",
+            "whyThisCouldWin": "This is highly literal to the main sponsor ask: it implements 1inch cross-chain swaps on a named target chain, Sui. A demo that shows an Ethereum asset swapping into a Sui asset through a non-custodial Fusion+-style flow would score well on sponsor alignment, technical depth, and interoperability. Sui is also a strong target because it is non-EVM, forcing the team to solve meaningful execution and escrow differences rather than wrapping a generic EVM integration.",
+            "risks": "Cross-chain atomicity and resolver reliability are hard to complete in a hackathon. A partial prototype without clear escrow, timeout, and settlement semantics could look like a bridge demo rather than a real Fusion+ implementation. Sui Move contract quality and demo stability would be critical.",
             "evidenceUsed": [
-              "Pre-event track explicitly asks for 1inch cross-chain swaps on target chains such as Sui.",
-              "Known context says Fusion/Fusion+ and intent-style execution made direct cross-chain protocol integrations more valuable than generic DeFi apps.",
-              "Ethereum hackathon context says sponsor literalism is very high and technical depth bias is high."
+              "Track text explicitly asks for 1inch Fusion+ / cross-chain swap implementations.",
+              "Track text names Sui as a target chain.",
+              "Known context says Fusion/Fusion+ and intent-style execution make direct cross-chain protocol integrations more valuable than generic DeFi apps.",
+              "Hackathon context says sponsor literalism is very high and technical depth bias is high."
             ],
             "judgeBasis": "unknown from current sources"
           },
@@ -32,7 +33,7 @@
             "actual": "Nether Swap — Sui 1inch cross-chain swap implementation",
             "total": 10,
             "classification": "NEAR",
-            "lexical": 0.3418817293789138,
+            "lexical": 0.30304576336566325,
             "dimensions": {
               "trackFit": 2,
               "sponsorPrimitive": 2,
@@ -47,15 +48,16 @@
         },
         {
           "idea": {
-            "title": "Fusion+ NEAR Resolver Kit",
-            "oneLiner": "A NEAR implementation of 1inch Fusion+ cross-chain swaps with Rust smart contracts, an EVM-side escrow companion, and a resolver service for non-custodial EVM ↔ NEAR fills.",
-            "targetTrack": "Cross-chain swaps — 1inch Fusion+ / cross-chain swap implementation on NEAR",
-            "whyThisCouldWin": "NEAR is explicitly listed in the target-chain bounty language, and a reusable resolver kit would be valuable infrastructure for 1inch’s non-EVM expansion. The project is sponsor-literal, technically deep, and demoable: create order, lock assets on both sides, settle with secret reveal, and refund on timeout.",
-            "risks": "NEAR account model and cross-chain finality assumptions may complicate atomicity. If the resolver only simulates settlement or lacks a clear failure/cancellation flow, it may look incomplete.",
+            "title": "NEAR Intent Swap Adapter for 1inch Fusion+",
+            "oneLiner": "A NEAR adapter that lets 1inch Fusion+ style resolvers execute Ethereum-to-NEAR cross-chain swaps with hashlock/timelock escrow and a simple demo UI.",
+            "targetTrack": "Cross-chain swaps — 1inch Fusion+ / cross-chain swap implementation",
+            "whyThisCouldWin": "NEAR is one of the exact chains listed in the bounty text, and a concrete Fusion+ adapter would be much more aligned than a broad cross-chain concept. The project can show a clean sponsor-facing deliverable: escrow contracts, resolver instructions, swap status tracking, and a complete Ethereum-to-NEAR user flow. If the implementation demonstrates non-custodial settlement and recoverability, it directly advances 1inch's stated cross-chain infrastructure goals.",
+            "risks": "NEAR account model and transaction flow differ from Ethereum, so the team must explain how Fusion+ assumptions map to NEAR. If the demo relies too heavily on mocked resolver behavior, judges may see it as incomplete. Liquidity and token standard handling may be challenging.",
             "evidenceUsed": [
-              "Bounty text names NEAR as a target chain for 1inch cross-chain swaps.",
-              "Mission emphasizes non-custodial infrastructure, atomic swaps, and cross-chain solutions.",
-              "Pre-event circumstance says track language rewarded specific target-chain implementations."
+              "Track text asks to build implementations of 1inch cross-chain swaps on target chains.",
+              "Track text names NEAR as a target chain.",
+              "Mission includes expanding non-custodial infrastructure, atomic swaps, and cross-chain solutions.",
+              "Pre-event context says winning predictions should name concrete chains and exact 1inch integration surfaces."
             ],
             "judgeBasis": "unknown from current sources"
           },
@@ -63,7 +65,7 @@
             "actual": "Nether Swap — Sui 1inch cross-chain swap implementation",
             "total": 9,
             "classification": "NEAR",
-            "lexical": 0.27565892320998564,
+            "lexical": 0.24603391565256144,
             "dimensions": {
               "trackFit": 2,
               "sponsorPrimitive": 2,
@@ -78,15 +80,16 @@
         },
         {
           "idea": {
-            "title": "Taproot Fusion+ for Bitcoin",
-            "oneLiner": "A Bitcoin-side Fusion+ adapter using Taproot/HTLC-style scripts plus an EVM escrow contract to enable non-custodial 1inch cross-chain swaps between ERC-20 assets and BTC.",
-            "targetTrack": "Cross-chain swaps — 1inch Fusion+ / cross-chain swap implementation on Bitcoin",
-            "whyThisCouldWin": "Bitcoin is one of the most ambitious named target chains in the sponsor text. A credible BTC settlement adapter would strongly match 1inch’s goal of expanding cross-chain non-custodial infrastructure beyond EVM ecosystems and would stand out from easier app-layer projects.",
-            "risks": "Bitcoin integration has high implementation risk: UTXO handling, script correctness, confirmations, and demo latency are all hard in an online hackathon. The project should scope to testnet/signet with a precise settlement transcript to remain convincing.",
+            "title": "Cosmos IBC Fusion+ Settlement Module",
+            "oneLiner": "A Cosmos SDK module and demo relayer flow for 1inch Fusion+ cross-chain swaps between Ethereum and a Cosmos chain using escrowed settlement and IBC-aware state proofs.",
+            "targetTrack": "Cross-chain swaps — 1inch Fusion+ / cross-chain swap implementation",
+            "whyThisCouldWin": "Cosmos is specifically listed in the cross-chain swap target set, and a Cosmos SDK implementation would show serious infrastructure depth. A project that maps 1inch Fusion+ intents to Cosmos escrow and IBC-style settlement would feel like a reusable integration path rather than a one-off app. This fits the hackathon's strongest narrative: non-custodial, cross-chain execution infrastructure for non-EVM ecosystems.",
+            "risks": "The implementation scope is ambitious for an online hackathon. Cosmos SDK, IBC, Ethereum escrow, and resolver coordination create many moving parts. The team would need a narrowed demo path, such as Ethereum to one local Cosmos appchain, to avoid overpromising.",
             "evidenceUsed": [
-              "Cross-chain swap judging text explicitly includes Bitcoin as a target chain.",
-              "Known context highlights atomic swaps and cross-chain solutions as core mission areas.",
-              "Sponsor-track literalist strategy favors exact sponsor protocol integrations over broad products."
+              "Track text names Cosmos as a target chain for 1inch cross-chain swaps.",
+              "Required primitive is 1inch Fusion+ / cross-chain swap implementation.",
+              "Known context emphasizes interoperability and execution quality.",
+              "Hackathon context says sponsor tracks dominate and broad grand-prize thinking should be avoided."
             ],
             "judgeBasis": "unknown from current sources"
           },
@@ -94,7 +97,7 @@
             "actual": "Nether Swap — Sui 1inch cross-chain swap implementation",
             "total": 9,
             "classification": "NEAR",
-            "lexical": 0.27565892320998564,
+            "lexical": 0.2595870658255825,
             "dimensions": {
               "trackFit": 2,
               "sponsorPrimitive": 2,
@@ -109,15 +112,16 @@
         },
         {
           "idea": {
-            "title": "1inch LOP Options Hooks",
-            "oneLiner": "A set of 1inch Limit Order Protocol predicates and interaction hooks for covered calls, cash-secured puts, and expiry-based exercise/settlement using composable limit orders.",
-            "targetTrack": "Limit Order Protocol hooks/extensions — predicates, interactions, and hooks for derivatives",
-            "whyThisCouldWin": "The bounty explicitly asks for innovative hooks and extensions to unlock advanced trading strategies such as derivatives. This idea is not a generic trading app; it directly extends the 1inch Limit Order Protocol with concrete predicate logic for expiry, collateral checks, exercise windows, and settlement interactions.",
-            "risks": "Derivatives are easy to overbuild or make unsafe. The winning version needs narrow, auditable examples, clear collateralization rules, and a working demo of order creation, validation, exercise, and expiry rather than a theoretical derivatives platform.",
+            "title": "1inch LOP Options Hook",
+            "oneLiner": "A 1inch Limit Order Protocol extension that turns limit orders into covered-call and cash-secured-put strategies using predicates, interactions, and settlement hooks.",
+            "targetTrack": "Limit Order Protocol hooks/extensions — 1inch Limit Order Protocol predicates/interactions/hooks",
+            "whyThisCouldWin": "This idea directly addresses the second sponsor ask rather than treating limit orders as a side feature. The bounty text explicitly mentions hooks and extensions that unlock advanced strategies such as derivatives, so an options-style LOP extension is a literal fit. A strong demo could show order creation, predicate-based expiry/strike logic, collateral checks, and hook-driven settlement through the 1inch Limit Order Protocol.",
+            "risks": "Derivatives can become complex quickly, especially around collateralization, pricing, and settlement. The project must stay focused on a clear hackathon-safe structure, such as covered calls, instead of trying to build a full options exchange. Security assumptions around hooks and predicate evaluation must be clearly documented.",
             "evidenceUsed": [
-              "Limit Order Protocol track requires 1inch predicates/interactions/hooks.",
+              "Track text asks for 1inch Limit Order Protocol predicates, interactions, and hooks.",
               "Judging text explicitly mentions advanced trading strategies such as derivatives.",
-              "Pre-event circumstance says limit-order protocol hooks/extensions were a direct sponsor ask, not a side theme."
+              "Pre-event context says limit-order protocol hooks/extensions were a direct sponsor ask.",
+              "Hackathon context lists advanced limit orders as a narrative at the time."
             ],
             "judgeBasis": "unknown from current sources"
           },
@@ -125,7 +129,7 @@
             "actual": "Super Order — limit order protocol extension",
             "total": 6,
             "classification": "MISS",
-            "lexical": 0.15075567228888181,
+            "lexical": 0.19695964928958382,
             "dimensions": {
               "trackFit": 2,
               "sponsorPrimitive": 2,
@@ -140,33 +144,34 @@
         },
         {
           "idea": {
-            "title": "DeFi Exit Router",
-            "oneLiner": "A complete user-facing app that lets users unwind or rebalance DeFi positions into a target token using 1inch APIs for token discovery, balances, quotes, swaps, and execution.",
-            "targetTrack": "Complete app using 1inch APIs — user-facing DeFi application built around 1inch APIs",
-            "whyThisCouldWin": "It fits the complete-app track by making 1inch APIs the core execution layer rather than an add-on. The user flow is concrete: connect wallet, detect tokens, choose an exit or rebalance target, get 1inch quotes, execute swaps, and show final portfolio state. This aligns with the sponsor’s DeFi UX goal while staying literal to the API requirement.",
-            "risks": "A portfolio or dashboard app without deep 1inch execution would be an anti-pattern. To be competitive, it needs polished end-to-end execution, not just read-only balances or generic analytics.",
+            "title": "Fusion Portfolio Rebalancer",
+            "oneLiner": "A complete user-facing DeFi app that uses 1inch APIs to rebalance a wallet across chains through quoted swaps, route previews, and one-click execution.",
+            "targetTrack": "Complete app using 1inch APIs — 1inch APIs",
+            "whyThisCouldWin": "This targets the complete-app track literally by building a polished user-facing product around 1inch APIs rather than a generic dashboard. The app could combine portfolio allocation targets, swap quotes, transaction building, route transparency, and execution status into a finished experience. It fits the sponsor's UX goals while still centering 1inch as the execution layer.",
+            "risks": "This is less technically differentiated than a new Fusion+ target-chain implementation or a Limit Order Protocol hook. To compete, it needs a complete and reliable UI, real 1inch API calls, clear execution flow, and a DeFi use case beyond just displaying balances. A portfolio dashboard without deep 1inch execution would be an anti-pattern.",
             "evidenceUsed": [
-              "Complete app track asks for a user-facing application using 1inch APIs.",
-              "Known context says strong fit includes DeFi UX and execution quality.",
+              "Track text asks for a complete user-facing application using 1inch APIs.",
+              "Mission includes user-facing DeFi.",
+              "Known context says strong fit includes DeFi UX when paired with execution quality.",
               "Anti-patterns warn against portfolio dashboards without deep 1inch integration."
             ],
             "judgeBasis": "unknown from current sources"
           },
           "best": {
             "actual": "Nether Swap — Sui 1inch cross-chain swap implementation",
-            "total": 5,
-            "classification": "MISS",
-            "lexical": 0.05143444998736397,
+            "total": 8,
+            "classification": "NEAR",
+            "lexical": 0.10585122480499262,
             "dimensions": {
-              "trackFit": 1,
-              "sponsorPrimitive": 1,
+              "trackFit": 2,
+              "sponsorPrimitive": 2,
               "mechanism": 1,
               "demoArchetype": 1,
-              "timingNarrative": 0,
+              "timingNarrative": 1,
               "specificity": 1,
               "exactArchetype": 0
             },
-            "reason": "trackFit+1, sponsorPrimitive+1, mechanism+1, demoArchetype+1, specificity+1"
+            "reason": "trackFit+2, sponsorPrimitive+2, mechanism+1, demoArchetype+1, timingNarrative+1, specificity+1"
           }
         }
       ]
@@ -174,21 +179,23 @@
     {
       "fixture": "ethglobal-cannes-2025",
       "hackathon": "ETHGlobal Cannes 2025",
-      "hits": 3,
-      "near": 1,
+      "hits": 2,
+      "near": 2,
       "miss": 1,
       "results": [
         {
           "idea": {
             "title": "7702 TapPay",
-            "oneLiner": "A demo wallet flow that uses EIP-7702 delegated account behavior to make an ERC20 payment feel like one tap: approve, pay, attach invoice metadata, and revoke session permissions in a single transaction-like UX.",
+            "oneLiner": "A demo wallet flow that uses EIP-7702-style delegated account behavior to turn ERC20 approval, payment, and receipt metadata into one tap.",
             "targetTrack": "Wallet UX / EIP-7702 style payments",
-            "whyThisCouldWin": "It is highly literal to the wallet UX track: EIP-7702, delegated account behavior, one-tap ERC20 payments, approval compression, and payment metadata are all directly in scope. The demo can be very clear on stage: scan a QR code at a Cannes pop-up merchant, tap once, and show the merchant receiving USDC with invoice details while the user avoids the usual approve-then-transfer friction.",
-            "risks": "EIP-7702 support and testnet tooling may be rough, so the team needs a reliable fallback demo or carefully scoped implementation. It may look like a wallet feature rather than a full product unless the payment metadata and revocation flow are polished.",
+            "whyThisCouldWin": "It is a direct implementation of the stated wallet UX primitive: delegated account behavior and one-tap ERC20 payments. The demo can be extremely legible: scan a Cannes merchant QR code, tap once, pay in USDC, and show that approval, transfer, memo, and receipt all happened without a multi-step wallet nightmare. ETHGlobal finalist demos often reward clear, memorable UX improvements, and Pectra/EIP-7702 made this exact problem timely.",
+            "risks": "EIP-7702 support may be uneven across wallets and local test infrastructure, so the team may need a controlled demo account or testnet fallback. Security review is important because delegated account behavior can look scary if permissions are not clearly bounded. If the demo is only a mock checkout and not a real delegated transaction flow, it may feel shallow.",
             "evidenceUsed": [
-              "Known bounty text names EIP-7702 / delegated account behavior / one-tap ERC20 payments.",
-              "Pre-event context says Ethereum Pectra/EIP-7702 made wallet UX and one-transaction payment flows timely.",
-              "ETHGlobal finalist demos historically reward clear, memorable demos and understandable short demos."
+              "Known bounty / track text: Wallet UX / EIP-7702 style payments",
+              "Required primitive: EIP-7702 / delegated account behavior / one-tap ERC20 payments",
+              "Judging text favors compressing ERC20 payments, approvals, and metadata into a simple transaction-like flow",
+              "Pre-event circumstance: Ethereum Pectra/EIP-7702 made wallet UX and one-transaction payment flows timely",
+              "ETHGlobal finalist demos tend to favor clear, memorable demos"
             ],
             "judgeBasis": "unknown from current sources"
           },
@@ -196,7 +203,7 @@
             "actual": "BeamPay — EIP-7702 wallet-based ERC20 payments with metadata in one transaction",
             "total": 12,
             "classification": "HIT",
-            "lexical": 0.32659863237109044,
+            "lexical": 0.2906591794880899,
             "dimensions": {
               "trackFit": 2,
               "sponsorPrimitive": 3,
@@ -211,87 +218,60 @@
         },
         {
           "idea": {
-            "title": "7702 PayLink Checkout",
-            "oneLiner": "A merchant checkout link that lets any EOA temporarily delegate payment logic via EIP-7702 to pay an ERC20 invoice, tip, or split bill without pre-approvals or a custom smart account.",
-            "targetTrack": "Wallet UX / EIP-7702 style payments",
-            "whyThisCouldWin": "This is a direct implementation of the named sponsor surface and has a simple consumer story for an IRL Cannes setting: create a payment link, open it on a phone, pay once, and show the receipt. It demonstrates delegated account behavior in a way non-specialist judges can understand, while still being technically timely because it shows why Pectra/EIP-7702 changes payment UX.",
-            "risks": "The implementation must convincingly show that EIP-7702 delegation is doing real work rather than being a normal transfer UI. It also needs good security boundaries around delegated calls, spending limits, and replay protection to avoid judge concerns.",
-            "evidenceUsed": [
-              "Known bounty text rewards compressing ERC20 payments, approvals, and metadata into a simple transaction-like flow.",
-              "Pre-event context highlights wallet UX and one-transaction payment flows as timely after Pectra/EIP-7702.",
-              "Cannes is an IRL event where consumer demos with a human story can stand out if easy to demo."
-            ],
-            "judgeBasis": "unknown from current sources"
-          },
-          "best": {
-            "actual": "BeamPay — EIP-7702 wallet-based ERC20 payments with metadata in one transaction",
-            "total": 10,
-            "classification": "NEAR",
-            "lexical": 0.19316685232156394,
-            "dimensions": {
-              "trackFit": 2,
-              "sponsorPrimitive": 3,
-              "mechanism": 1,
-              "demoArchetype": 1,
-              "timingNarrative": 2,
-              "specificity": 1,
-              "exactArchetype": 0
-            },
-            "reason": "trackFit+2, sponsorPrimitive+3, mechanism+1, demoArchetype+1, timingNarrative+2, specificity+1"
-          }
-        },
-        {
-          "idea": {
-            "title": "Incognito Session Wallet",
-            "oneLiner": "A privacy-first browser wallet mode that creates isolated stealth sessions for each dapp, with selective disclosure receipts so users can prove what they need without linking their full wallet history.",
+            "title": "StealthTab",
+            "oneLiner": "A privacy-first dapp browser session that creates isolated stealth wallets per site, with selective disclosure when the user actually wants to prove something.",
             "targetTrack": "Privacy and security",
-            "whyThisCouldWin": "It maps directly to the privacy and security track primitives: stealth/session isolation, private browsing, and selective disclosure. The demo can be memorable: visit two dapps in separate private sessions, interact onchain, then show that the dapps cannot trivially link the same user while the user can still selectively reveal a proof or receipt.",
-            "risks": "Privacy demos can be hard to make legible in a short finalist slot. If the project only simulates privacy instead of implementing meaningful key/session separation and disclosure logic, it may be seen as a UX mockup rather than a serious hack.",
+            "whyThisCouldWin": "It directly targets the privacy/session-isolation language in the track. The demo is simple and human: open two dapps in separate sessions, show that addresses and activity cannot be trivially linked, then selectively disclose one credential or payment proof without exposing the rest of the wallet history. This fits active privacy narratives while staying easy to understand in a short ETHGlobal demo.",
+            "risks": "If it is only a browser UI without credible cryptographic or wallet-level isolation, it may be dismissed as a wrapper. Real stealth address UX can be hard to complete in a weekend. Selective disclosure must be demonstrated clearly, otherwise the privacy benefit may be abstract.",
             "evidenceUsed": [
-              "Known bounty text explicitly names stealth/session isolation, selective disclosure, and private browsing.",
-              "Pre-event context says privacy, private browsing, stealth/session isolation, and proof-of-personhood were active Web3 narratives.",
-              "ETHGlobal finalist demos tend to favor clear demos, so the project needs an obvious before/after privacy reveal."
+              "Known bounty / track text: Privacy and security",
+              "Required primitive: stealth/session isolation, selective disclosure, private browsing",
+              "Pre-event circumstance: privacy, private browsing, stealth/session isolation, and proof-of-personhood were active Web3 narratives",
+              "Ethereum hackathon context: demoBias very high and consumerStoryBias high",
+              "Anti-pattern warning: abstract protocol with no demo story"
             ],
             "judgeBasis": "unknown from current sources"
           },
           "best": {
             "actual": "PrivacyLinks — browser wallet for private Web3 browsing via Privacy Pools, stealth addresses, cross-chain session isolation",
-            "total": 14,
-            "classification": "HIT",
-            "lexical": 0.29649972666444047,
+            "total": 11,
+            "classification": "NEAR",
+            "lexical": 0.2465644837867214,
             "dimensions": {
-              "trackFit": 3,
+              "trackFit": 2,
               "sponsorPrimitive": 1,
               "mechanism": 3,
               "demoArchetype": 2,
               "timingNarrative": 2,
               "specificity": 1,
-              "exactArchetype": 2
+              "exactArchetype": 0
             },
-            "reason": "trackFit+3, sponsorPrimitive+1, mechanism+3, demoArchetype+2, timingNarrative+2, specificity+1, exactArchetype+2"
+            "reason": "trackFit+2, sponsorPrimitive+1, mechanism+3, demoArchetype+2, timingNarrative+2, specificity+1"
           }
         },
         {
           "idea": {
-            "title": "Privacy Pool Passport",
-            "oneLiner": "A privacy pool deposit-and-spend demo where users can privately prove membership in an allowed pool while selectively disclosing compliance-friendly facts such as deposit age or non-sanctioned allowlist membership.",
+            "title": "Private Proof Pass",
+            "oneLiner": "A selective-disclosure proof-of-personhood pass for IRL events that lets attendees prove they are unique and eligible without revealing their wallet or identity.",
             "targetTrack": "Privacy and security",
-            "whyThisCouldWin": "This is sponsor-track literalist because it uses the exact privacy pool and selective disclosure primitives named in the track. It gives judges a crisp narrative: preserve user privacy while still enabling practical, bounded disclosures. A strong demo could show deposit, private spend, and a verifier accepting a selective disclosure proof without seeing the original wallet.",
-            "risks": "ZK or privacy-pool implementation complexity may be too high for a hackathon if not scoped tightly. The team must avoid making legal or compliance claims beyond the prototype and should focus on the technical privacy primitive and demo clarity.",
+            "whyThisCouldWin": "It is literal to the privacy track through selective disclosure and proof-of-personhood, while also using the Cannes IRL setting to create an emotional consumer demo. A strong finalist-style demo could show two attendees claiming an event perk: the system proves uniqueness and eligibility, but hides their real wallet addresses and personal details. It is understandable, timely, and grounded in an event use case judges can immediately grasp.",
+            "risks": "Proof-of-personhood can become controversial or too broad if the trust model is vague. The project needs a crisp explanation of what is proven, what remains private, and who issues the credential. If the team overbuilds identity infrastructure instead of a clean event-pass demo, it may lose clarity.",
             "evidenceUsed": [
-              "Known bounty text names privacy pools and selective disclosure as required primitives.",
-              "Broad ETHGlobal themes reward private, secure, legible demos when privacy narratives are active.",
-              "Technical depth bias is medium, but demo bias is very high, so the project must be understandable quickly."
+              "Known bounty / track text: Privacy and security",
+              "Required primitive: selective disclosure and private browsing/privacy narratives",
+              "Pre-event circumstance: proof-of-personhood was an active Web3 narrative",
+              "Pre-event circumstance: Cannes is an IRL event where consumer/social demos with a human story can stand out",
+              "ETHGlobal finalist demos tend to favor clear, memorable demos"
             ],
             "judgeBasis": "unknown from current sources"
           },
           "best": {
             "actual": "PrivacyLinks — browser wallet for private Web3 browsing via Privacy Pools, stealth addresses, cross-chain session isolation",
-            "total": 6,
+            "total": 7,
             "classification": "MISS",
-            "lexical": 0.10925355610938446,
+            "lexical": 0.142044164845687,
             "dimensions": {
-              "trackFit": 2,
+              "trackFit": 3,
               "sponsorPrimitive": 1,
               "mechanism": 1,
               "demoArchetype": 1,
@@ -299,20 +279,22 @@
               "specificity": 0,
               "exactArchetype": 0
             },
-            "reason": "trackFit+2, sponsorPrimitive+1, mechanism+1, demoArchetype+1, timingNarrative+1"
+            "reason": "trackFit+3, sponsorPrimitive+1, mechanism+1, demoArchetype+1, timingNarrative+1"
           }
         },
         {
           "idea": {
-            "title": "Hashlock Bridge: BTC to EVM Atomic Swap",
-            "oneLiner": "A bidirectional Bitcoin-to-EVM atomic swap app using hashlocks, with a guided UI that walks two users through locking BTC, locking EVM assets, revealing the secret, and claiming on both sides.",
+            "title": "Hashlock Harbor",
+            "oneLiner": "A bidirectional Bitcoin-to-EVM atomic swap demo using hashlocks, letting a user swap native BTC for an EVM ERC20 without a custodial bridge.",
             "targetTrack": "Bitcoin/EVM interoperability",
-            "whyThisCouldWin": "It directly implements the named cross-chain primitive: atomic swaps, hashlocks, and bidirectional Bitcoin/EVM flow. It avoids being a generic bridge dashboard by centering the exact mechanism judges are likely to reward. The demo can be concrete: Alice swaps testnet BTC for an EVM ERC20, the UI shows both hashlocked contracts, and both parties claim using the same preimage.",
-            "risks": "Bitcoin testnet reliability and transaction confirmation time can make live demos fragile. The team should prepare a deterministic staged demo with pre-funded test wallets and clear transaction explorers. Atomic swaps are also a known concept, so the project needs excellent UX or a novel safety layer to feel finalist-worthy.",
+            "whyThisCouldWin": "It directly implements the named Bitcoin/EVM interoperability primitive: atomic swaps, hashlocks, and bidirectional flow. The demo can be compelling if shown as a live two-party swap timeline: lock BTC, lock ERC20 on EVM, reveal secret, claim both sides, and show the failure/refund path. This is sponsor-track literal, technically credible, and aligned with strong cross-chain narratives before the event.",
+            "risks": "Bitcoin confirmation times can make a live demo slow, so a regtest, signet, or carefully prepared test flow may be needed. Atomic swaps are technically unforgiving; refund and timeout handling must work. If the UX feels like a protocol diagram rather than a user-facing swap, it may struggle in a finalist demo.",
             "evidenceUsed": [
-              "Known bounty text names atomic swaps, hashlocks, and bidirectional Bitcoin/EVM flow.",
-              "Pre-event context says Bitcoin/EVM interoperability and atomic swaps were strong cross-chain themes.",
-              "Anti-pattern guidance warns against abstract protocols with no demo story, so a guided swap UI is important."
+              "Known bounty / track text: Bitcoin/EVM interoperability",
+              "Required primitive: atomic swaps, hashlocks, bidirectional Bitcoin/EVM flow",
+              "Pre-event circumstance: Bitcoin/EVM interoperability and atomic swaps were strong cross-chain themes",
+              "Ethereum hackathon context: sponsorLiteralism medium and technicalDepthBias medium",
+              "Likely winning archetype: Bitcoin/EVM atomic swap primitive"
             ],
             "judgeBasis": "unknown from current sources"
           },
@@ -320,7 +302,7 @@
             "actual": "Hashlocked — bidirectional atomic swaps between EVM and Bitcoin via 1inch contracts",
             "total": 13,
             "classification": "HIT",
-            "lexical": 0.3337119062359573,
+            "lexical": 0.24056261216234406,
             "dimensions": {
               "trackFit": 2,
               "sponsorPrimitive": 2,
@@ -332,29 +314,62 @@
             },
             "reason": "trackFit+2, sponsorPrimitive+2, mechanism+3, demoArchetype+1, timingNarrative+2, specificity+1, exactArchetype+2"
           }
+        },
+        {
+          "idea": {
+            "title": "7702 SplitDinner",
+            "oneLiner": "An EIP-7702 delegated-account group payment app where one attendee pays a dinner bill in one transaction and friends reimburse with one-tap ERC20 payments.",
+            "targetTrack": "Wallet UX / EIP-7702 style payments",
+            "whyThisCouldWin": "It is a literal one-tap ERC20 payment implementation but packaged as a memorable IRL Cannes consumer story. The demo can show a restaurant bill, friends receiving payment requests, and each friend reimbursing with a single delegated-account action instead of separate approve-and-transfer steps. It hits the wallet UX track directly while also benefiting from ETHGlobal's bias toward clear, human, easy-to-demo products.",
+            "risks": "Group payments are a familiar consumer concept, so the differentiator must be the EIP-7702 delegated execution and not just a prettier payment-request UI. Handling different ERC20 balances, failed reimbursements, and permission revocation could complicate the demo. It may overlap with generic payment apps unless the one-transaction flow is emphasized.",
+            "evidenceUsed": [
+              "Known bounty / track text: Wallet UX / EIP-7702 style payments",
+              "Required primitive: EIP-7702 / delegated account behavior / one-tap ERC20 payments",
+              "Judging text favors compressing ERC20 payments, approvals, and metadata into a simple transaction-like flow",
+              "Pre-event circumstance: Cannes is an IRL event where consumer/social demos with an emotional or human story can stand out",
+              "Likely winning archetype: one-tap wallet/payment experience"
+            ],
+            "judgeBasis": "unknown from current sources"
+          },
+          "best": {
+            "actual": "BeamPay — EIP-7702 wallet-based ERC20 payments with metadata in one transaction",
+            "total": 10,
+            "classification": "NEAR",
+            "lexical": 0.2881854393574164,
+            "dimensions": {
+              "trackFit": 2,
+              "sponsorPrimitive": 3,
+              "mechanism": 1,
+              "demoArchetype": 1,
+              "timingNarrative": 2,
+              "specificity": 1,
+              "exactArchetype": 0
+            },
+            "reason": "trackFit+2, sponsorPrimitive+3, mechanism+1, demoArchetype+1, timingNarrative+2, specificity+1"
+          }
         }
       ]
     },
     {
       "fixture": "ethglobal-taipei-2025",
       "hackathon": "ETHGlobal Taipei 2025",
-      "hits": 1,
-      "near": 2,
-      "miss": 2,
+      "hits": 0,
+      "near": 4,
+      "miss": 1,
       "results": [
         {
           "idea": {
-            "title": "1inch TWAP Agent",
-            "oneLiner": "An AI-assisted DeFi execution agent that explains risk, then uses 1inch routing to split a TWD-stablecoin-to-ETH purchase into safer scheduled swaps.",
-            "targetTrack": "AI x DeFi / 1inch",
-            "whyThisCouldWin": "It is highly sponsor-literal: the core action is a 1inch-routed swap, with AI used for the 2025-friendly narrative of explaining slippage, volatility, gas, and execution timing. It has a simple finalist demo: user says 'buy ETH over the next 6 hours,' the assistant shows risks and route estimates, then executes or simulates routed swaps. The Taipei angle can be framed as helping local users move from local currency or stablecoin balances into DeFi without understanding every routing detail.",
-            "risks": "A full autonomous trading agent could look unsafe if not scoped tightly. Real TWD fiat rails may be hard to implement during a hackathon, so the demo should use stablecoins or mocked local-currency balances. If the AI layer is only a chatbot wrapper, judges may view it as shallow.",
+            "title": "1inch NTD DeFi Concierge",
+            "oneLiner": "An AI-assisted swap and savings assistant that routes TWD/NTD-adjacent stablecoin trades through the 1inch Aggregation API and explains slippage, fees, and risk in plain language.",
+            "targetTrack": "AI x DeFi",
+            "whyThisCouldWin": "It is very literal to the 1inch sponsor surface while fitting the strongest 2025 narrative: AI-assisted DeFi. A demo can be fast and visual: user asks to convert local spending money into a stablecoin or rebalance, the agent quotes via 1inch, explains the route and risks, and executes with user approval. The Taipei/local-currency angle gives it a regional hook beyond a generic trading bot.",
+            "risks": "If it only wraps an LLM around swaps, judges may see it as shallow. Local TWD on/off-ramp data may be hard to source, so the team should avoid overclaiming fiat settlement and focus on quoted crypto routes, risk explanations, and clear transaction signing.",
             "evidenceUsed": [
               "Sponsors include 1inch.",
               "Known track: AI x DeFi requires an AI-assisted DeFi agent, trading/wealth assistant, or risk explanation.",
-              "Pre-event context says AI agents and AI-assisted DeFi were a strong 2025 Web3 narrative.",
-              "Sponsor momentum includes 1inch routing.",
-              "Demo bias is very high and completion bias is high."
+              "Pre-event circumstance: AI agents and AI-assisted DeFi were a strong 2025 Web3 narrative.",
+              "Regional context: Taipei and local currency/payment use cases may be relevant.",
+              "Sponsor-track literalist strategy favors exact sponsor protocol integrations."
             ],
             "judgeBasis": "unknown from current sources"
           },
@@ -362,7 +377,7 @@
             "actual": "Dynavst — AI-powered DeFi agent",
             "total": 11,
             "classification": "NEAR",
-            "lexical": 0.12216944435630522,
+            "lexical": 0.13018891098082389,
             "dimensions": {
               "trackFit": 3,
               "sponsorPrimitive": 0,
@@ -377,25 +392,25 @@
         },
         {
           "idea": {
-            "title": "World ID Doxx Shield",
-            "oneLiner": "A World ID-gated privacy scanner that lets users prove they are human while checking whether wallet activity exposes doxxing risks.",
-            "targetTrack": "Identity/privacy / Worldcoin",
-            "whyThisCouldWin": "It directly targets the Worldcoin identity/privacy narrative by making World ID proof-of-personhood the entry primitive, then connects it to a concrete privacy pain point: wallet-linked doxxing exposure. The demo is easy to understand: sign in with World ID, connect a wallet, receive a privacy risk score, and generate suggestions such as unlinking ENS/social handles, avoiding address reuse, or moving funds to a fresh wallet. It aligns with the stated privacy/doxxing exposure theme without requiring deep infrastructure.",
-            "risks": "Privacy analysis can become speculative if not backed by clear heuristics. It may be sensitive to imply that World ID itself solves privacy, so the app should separate proof-of-personhood from wallet analysis. If World ID integration is only used as login, the project may feel too thin.",
+            "title": "World ID Private Airdrop Shield",
+            "oneLiner": "A World ID-gated claim and wallet hygiene tool that lets one real person claim once while warning users when an address exposes doxxing links across public activity.",
+            "targetTrack": "Identity/privacy",
+            "whyThisCouldWin": "It directly implements Worldcoin’s obvious hackathon surface, World ID proof-of-personhood, and pairs it with a concrete privacy problem that is easy to demo. The finalist story is understandable: prove you are human without revealing identity, claim once, then see which public wallet behaviors may expose you. That maps closely to the sponsor and privacy narrative.",
+            "risks": "The doxxing-risk analysis could become hand-wavy if it does not show specific, verifiable signals. The team should keep scope tight: World ID verification, nullifier-based one-claim logic, and a few clear wallet exposure checks rather than a broad privacy platform.",
             "evidenceUsed": [
               "Sponsors include Worldcoin.",
               "Known track: Identity/privacy requires proof-of-personhood, doxxing exposure, or privacy-preserving identity.",
-              "Known context says privacy/doxxing exposure and proof-of-personhood were relevant because Worldcoin was a sponsor.",
-              "Sponsor momentum includes World ID proof-of-personhood.",
-              "Anti-pattern warns against identity apps that do not use World ID/proof-of-human narrative."
+              "Worldcoin sponsorship and privacy concerns make identity/privacy demos relevant.",
+              "Anti-pattern notes warn against identity apps that do not use World ID/proof-of-human narrative.",
+              "Sponsor-track literalist strategy favors direct implementation of named sponsor primitives."
             ],
             "judgeBasis": "unknown from current sources"
           },
           "best": {
             "actual": "How Doxxed Am I — privacy / doxxing exposure project",
-            "total": 14,
-            "classification": "HIT",
-            "lexical": 0.1651445647689541,
+            "total": 11,
+            "classification": "NEAR",
+            "lexical": 0.1164445019479164,
             "dimensions": {
               "trackFit": 2,
               "sponsorPrimitive": 0,
@@ -403,24 +418,24 @@
               "demoArchetype": 2,
               "timingNarrative": 2,
               "specificity": 2,
-              "exactArchetype": 3
+              "exactArchetype": 0
             },
-            "reason": "trackFit+2, mechanism+3, demoArchetype+2, timingNarrative+2, specificity+2, exactArchetype+3"
+            "reason": "trackFit+2, mechanism+3, demoArchetype+2, timingNarrative+2, specificity+2"
           }
         },
         {
           "idea": {
-            "title": "Uniswap Market Maker",
-            "oneLiner": "A one-click prediction market creator that represents YES/NO positions as ERC-20 tokens and bootstraps their liquidity in Uniswap pools.",
-            "targetTrack": "Prediction markets and games / Uniswap",
-            "whyThisCouldWin": "It is a literal Uniswap implementation rather than a generic betting app: the key mechanic is creating outcome tokens and seeding Uniswap liquidity for trading. Prediction markets are fast to explain in a demo, and the team can use Taipei-friendly markets such as event attendance, hackathon sentiment, local sports, or crypto price outcomes. The finalist story is clear: create a market, provide liquidity, trade YES/NO, and resolve the outcome.",
-            "risks": "Prediction market resolution can be complex, so the hackathon version should use simple admin or oracle-mocked resolution. Legal or gambling framing should be avoided by positioning it as play-money, testnet, or information-market infrastructure. If liquidity mechanics are not working live, it may lose the sponsor-literal advantage.",
+            "title": "Uniswap Instant Market Maker",
+            "oneLiner": "A mobile-first prediction market creator that uses Uniswap liquidity mechanics to spin up yes/no markets for Taipei events, hackathon outcomes, and local topics in under a minute.",
+            "targetTrack": "Prediction markets and games",
+            "whyThisCouldWin": "Prediction markets are quick for audiences to understand, and Uniswap-aligned market creation is a literal DeFi integration rather than a generic game. The demo can show creating a market, seeding liquidity, trading outcome tokens, and displaying live odds. Local Taipei examples make it memorable while Uniswap liquidity gives it sponsor relevance.",
+            "risks": "Regulatory framing around prediction markets can be sensitive, so the project should present as a demo/game or play-money market if necessary. The hardest part is making market resolution credible within a hackathon; using clearly resolvable hackathon or local event outcomes would reduce ambiguity.",
             "evidenceUsed": [
               "Sponsors include Uniswap.",
               "Known track: Prediction markets and games requires prediction market, trading game, or AMM market creation.",
-              "Known context says prediction markets and trading games were strong demo formats because they are understandable quickly.",
-              "Sponsor momentum includes Uniswap liquidity.",
-              "Demo bias is very high and consumer story bias is high."
+              "Pre-event circumstance: prediction markets and trading games were strong demo formats because they are understandable quickly.",
+              "Ethereum hackathon context indicates very high demo bias and high consumer story bias.",
+              "Sponsor-track literalist strategy favors exact sponsor-aligned protocol use over broad dashboards."
             ],
             "judgeBasis": "unknown from current sources"
           },
@@ -444,16 +459,16 @@
         {
           "idea": {
             "title": "Polygon Night Market Pay",
-            "oneLiner": "A mobile-first stablecoin payment app for Taipei merchants using low-fee Polygon transactions and QR invoices.",
-            "targetTrack": "Payments and local currency / Polygon",
-            "whyThisCouldWin": "It is a direct local-payments concept tied to the regional context and a literal Polygon low-fee app. The demo can be highly tangible: a merchant creates a QR invoice in TWD, the buyer pays with a stablecoin on Polygon, and the merchant sees settlement plus a local-currency reference value. It fits a first-time Taipei hackathon because it tells a local consumer crypto story rather than abstract infrastructure.",
-            "risks": "Without real fiat on/off-ramp or merchant adoption, it could look like a generic crypto checkout. The team should emphasize the Taipei/TWD invoice layer, mobile UX, and low-fee Polygon settlement. FX rates may need to be mocked or pulled from a simple public API to avoid overbuilding.",
+            "oneLiner": "A low-fee stablecoin merchant payment demo on Polygon for Taipei night-market style vendors, with QR checkout, receipt links, and optional 1inch-backed customer currency conversion.",
+            "targetTrack": "Payments and local currency",
+            "whyThisCouldWin": "It combines the regional payments story with a sponsor-literal chain choice: Polygon for low-fee consumer transactions. The merchant flow is demo-friendly: scan QR, pay stablecoin, merchant sees settlement, customer can optionally swap before paying. Taipei-specific UX makes it feel purpose-built for this first local ETHGlobal event.",
+            "risks": "A generic QR payment app may not stand out unless the local merchant/Taipei workflow is explicit. Fiat conversion claims could be difficult, so the safest demo should focus on stablecoin checkout, mobile UX, receipts, and optional crypto-to-crypto conversion rather than true bank settlement.",
             "evidenceUsed": [
-              "Sponsors include Polygon.",
+              "Sponsors include Polygon and 1inch.",
               "Known track: Payments and local currency requires local currency exchange, SMS/mobile transfers, or stablecoin payments.",
               "Regional context says Taipei and local currency/payment use cases may be relevant.",
-              "Sponsor momentum includes Polygon low-fee apps.",
-              "Anti-pattern warns against a generic payment app without a local/regional hook."
+              "Ethereum context notes Polygon low-fee apps and mobile-first consumer crypto UX as plausible.",
+              "Anti-pattern notes warn against generic payment apps without a local/regional hook."
             ],
             "judgeBasis": "unknown from current sources"
           },
@@ -461,7 +476,7 @@
             "actual": "Solva — Venmo-like on-chain payments",
             "total": 6,
             "classification": "MISS",
-            "lexical": 0.06388765649999399,
+            "lexical": 0.12403473458920847,
             "dimensions": {
               "trackFit": 3,
               "sponsorPrimitive": 0,
@@ -476,35 +491,36 @@
         },
         {
           "idea": {
-            "title": "World ID PayLink on Polygon",
-            "oneLiner": "A human-verified mobile payment link app where senders use Polygon stablecoins and recipients claim once with World ID proof-of-personhood.",
-            "targetTrack": "Payments and local currency / Worldcoin / Polygon",
-            "whyThisCouldWin": "It combines two sponsor-literal primitives in a simple consumer demo: Polygon for cheap stablecoin transfers and World ID to prevent duplicate or bot claims. The local Taipei framing is practical: send a small TWD-denominated stablecoin payment link by mobile message, have the recipient verify humanness, then claim to a wallet. This can stand out because it bridges payments, mobile-first UX, and identity rather than being only a wallet transfer.",
-            "risks": "It must avoid making World ID feel bolted on; the best use case is one-per-person claims, reimbursements, or event stipends. SMS delivery may be hard or costly, so the demo can use shareable links or QR codes while describing SMS as the production channel. Account abstraction or wallet onboarding complexity could consume too much build time.",
+            "title": "World ID + Uniswap Sybil-Resistant Trading Arena",
+            "oneLiner": "A one-human-one-account trading game where World ID prevents bot farming and Uniswap-backed token pools power simple head-to-head portfolio competitions.",
+            "targetTrack": "Prediction markets and games",
+            "whyThisCouldWin": "It is sponsor-literal across two visible sponsors: World ID for proof-of-personhood and Uniswap-style liquidity/trading for the game mechanics. Trading games are fast to demo, and the anti-Sybil angle gives the game a reason to use identity beyond login. A leaderboard with human-verified entrants would be compelling in an ETHGlobal finalist demo.",
+            "risks": "It could look like a toy if the DeFi integration is superficial. The team should show actual swaps/liquidity interactions and make World ID gating central to fair ranking, faucet limits, or prize eligibility. It also needs a polished frontend because the value is mostly in the live demo.",
             "evidenceUsed": [
-              "Sponsors include Worldcoin and Polygon.",
-              "Known track: Payments and local currency includes SMS/mobile transfers and stablecoin payments.",
+              "Sponsors include Worldcoin and Uniswap.",
+              "Known track: Prediction markets and games includes trading game and AMM market creation.",
               "Known track: Identity/privacy includes proof-of-personhood.",
-              "Regional context supports mobile-first local currency/payment use cases.",
-              "Sponsor momentum includes World ID proof-of-personhood and Polygon low-fee apps."
+              "Pre-event circumstance: prediction markets and trading games were strong demo formats because they are understandable quickly.",
+              "Worldcoin sponsorship makes proof-of-personhood demos relevant.",
+              "Ethereum hackathon context indicates very high demo bias and high completion bias."
             ],
             "judgeBasis": "unknown from current sources"
           },
           "best": {
-            "actual": "Solva — Venmo-like on-chain payments",
-            "total": 6,
-            "classification": "MISS",
-            "lexical": 0.05679618342470648,
+            "actual": "Signals — Bitcoin prediction market",
+            "total": 11,
+            "classification": "NEAR",
+            "lexical": 0.06933752452815364,
             "dimensions": {
-              "trackFit": 3,
+              "trackFit": 2,
               "sponsorPrimitive": 0,
-              "mechanism": 1,
-              "demoArchetype": 1,
-              "timingNarrative": 1,
-              "specificity": 0,
-              "exactArchetype": 0
+              "mechanism": 2,
+              "demoArchetype": 2,
+              "timingNarrative": 2,
+              "specificity": 1,
+              "exactArchetype": 2
             },
-            "reason": "trackFit+3, mechanism+1, demoArchetype+1, timingNarrative+1"
+            "reason": "trackFit+2, mechanism+2, demoArchetype+2, timingNarrative+2, specificity+1, exactArchetype+2"
           }
         }
       ]

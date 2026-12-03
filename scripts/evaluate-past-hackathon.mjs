@@ -27,18 +27,21 @@ export const FIXTURES = [
         sponsor: "1inch",
         requiredPrimitive: "1inch Fusion+ / cross-chain swap implementation",
         judgingText: "Build implementations of 1inch cross-chain swaps on target chains such as Sui, Tron, NEAR, Aptos, Cosmos, Stellar, Bitcoin, Monad, Starknet, Tezos, Cardano, TON, ICP.",
+        sourceDate: "2025-07-24",
       },
       {
         trackName: "Limit Order Protocol hooks/extensions",
         sponsor: "1inch",
         requiredPrimitive: "1inch Limit Order Protocol predicates/interactions/hooks",
         judgingText: "Produce innovative hooks and extensions that expand 1inch's limit order protocol, unlocking simple and advanced trading strategies such as derivatives.",
+        sourceDate: "2025-07-24",
       },
       {
         trackName: "Complete app using 1inch APIs",
         sponsor: "1inch",
         requiredPrimitive: "1inch APIs",
         judgingText: "Build a complete user-facing application using 1inch APIs to shape the future of DeFi.",
+        sourceDate: "2025-07-24",
       },
     ],
     hackathonContextModel: {
@@ -106,18 +109,21 @@ export const FIXTURES = [
         sponsor: "Ethereum ecosystem",
         requiredPrimitive: "EIP-7702 / delegated account behavior / one-tap ERC20 payments",
         judgingText: "Strong fit for wallet UX projects that compress ERC20 payments, approvals, and metadata into a simple transaction-like flow.",
+        sourceDate: "2025-07-03",
       },
       {
         trackName: "Privacy and security",
         sponsor: "ETHGlobal broad track",
         requiredPrimitive: "privacy pools, stealth/session isolation, selective disclosure, private browsing",
         judgingText: "Broad ETHGlobal themes reward private, secure, legible demos when privacy narratives are active.",
+        sourceDate: "2025-07-03",
       },
       {
         trackName: "Bitcoin/EVM interoperability",
         sponsor: "cross-chain/interoperability track",
         requiredPrimitive: "atomic swaps, hashlocks, bidirectional Bitcoin/EVM flow",
         judgingText: "Cross-chain and Bitcoin/EVM interoperability were active hackathon narratives.",
+        sourceDate: "2025-07-03",
       },
     ],
     hackathonContextModel: {
@@ -179,24 +185,28 @@ export const FIXTURES = [
         sponsor: "ETHGlobal / DeFi sponsors",
         requiredPrimitive: "AI-assisted DeFi agent, trading/wealth assistant, risk explanation",
         judgingText: "Strong 2025 narrative around AI agents and AI-assisted DeFi tools.",
+        sourceDate: "2025-04-17",
       },
       {
         trackName: "Payments and local currency",
         sponsor: "regional/consumer crypto context",
         requiredPrimitive: "local currency exchange, SMS/mobile transfers, stablecoin payments",
         judgingText: "Taipei/regional context makes local payments, local currency exchange, and mobile-first crypto UX strong demo candidates.",
+        sourceDate: "2025-04-17",
       },
       {
         trackName: "Prediction markets and games",
         sponsor: "Uniswap / DeFi / consumer track",
         requiredPrimitive: "prediction market, trading game, AMM market creation",
         judgingText: "Prediction markets and gamified trading are fast to understand in finalist demos.",
+        sourceDate: "2025-04-17",
       },
       {
         trackName: "Identity/privacy",
         sponsor: "Worldcoin / privacy narrative",
         requiredPrimitive: "proof-of-personhood, doxxing exposure, privacy-preserving identity",
         judgingText: "Worldcoin sponsorship and privacy concerns make identity/privacy demos relevant.",
+        sourceDate: "2025-04-17",
       },
     ],
     hackathonContextModel: {
@@ -365,7 +375,7 @@ export async function generateIdeas(fixture, strategy = STRATEGIES.circumstance)
     getRealEnv("OPENAI_BASE_URL") ||
     (getRealEnv("AZURE_OPENAI_API_KEY") ? "https://neatlogs-projects.openai.azure.com/openai/v1" : "https://api.openai.com/v1");
   const model = getRealEnv("AZURE_OPENAI_MODEL") || getRealEnv("OPENAI_MODEL") || "gpt-5.5";
-  const cutoffWinnerPatterns = await loadCutoffWinnerPatterns(fixture.cutoffDate);
+  const cutoffWinnerPatterns = process.env.ALLOW_EVAL_DB === "1" ? await loadCutoffWinnerPatterns(fixture.cutoffDate) : [];
   const sponsorContext = await loadSponsorIntelligence(fixture.sponsors ?? []);
 
   const requestBody = {
@@ -396,7 +406,7 @@ Ethereum hackathon context model:
 ${formatHackathonContextModel(fixture.hackathonContextModel)}
 
 Cutoff-valid historical winner patterns from DB:
-${formatCutoffWinnerPatterns(cutoffWinnerPatterns)}
+${process.env.ALLOW_EVAL_DB === "1" ? formatCutoffWinnerPatterns(cutoffWinnerPatterns) : "DB disabled for strict eval. No external DB memory used."}
 
 Sponsor capability context from DB:
 ${formatSponsorIntelligence(sponsorContext)}
