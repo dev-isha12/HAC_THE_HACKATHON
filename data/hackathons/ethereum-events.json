@@ -120,6 +120,24 @@
       "status": "needs-winners"
     },
     {
+      "id": "ethindia-2024",
+      "name": "ETHIndia 2024",
+      "year": 2024,
+      "format": "irl-india",
+      "platform": "Devfolio / ETHIndia",
+      "url": "https://medalist.build/hackathons/devfolio/ethindia2024",
+      "status": "needs-winners"
+    },
+    {
+      "id": "ethindia-villa-2025",
+      "name": "ETHIndiaVilla 2025",
+      "year": 2025,
+      "format": "hybrid-india",
+      "platform": "Devfolio / ETHIndia",
+      "url": "https://medalist.build/hackathons/devfolio/ethindia-villa",
+      "status": "needs-winners"
+    },
+    {
       "id": "ethglobal-cannes-2026",
       "name": "ETHGlobal Cannes 2026",
       "year": 2026,

@@ -99,6 +99,12 @@ Ethereum event archive:
 data/hackathons/ethereum-events.json
 ```
 
+The archive includes online ETHGlobal events plus India-accessible Ethereum events such as:
+
+- ETHGlobal Mumbai 2026
+- ETHIndia 2024
+- ETHIndiaVilla 2025
+
 Generate candidate fixture files:
 
 ```bash
