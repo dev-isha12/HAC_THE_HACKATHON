@@ -16,6 +16,20 @@ pnpm eval:past ethglobal-cannes-2025
 pnpm eval:past ethglobal-taipei-2025
 ```
 
+Run strict official score:
+
+```bash
+pnpm eval:strict sponsorLiteral
+```
+
+Run exploratory ensemble:
+
+```bash
+pnpm eval:strict:ensemble
+```
+
+The ensemble is useful for exploring strategy diversity, but it is **not** the official score because it can still over-represent repeated variants of the same archetype. Use `eval:strict sponsorLiteral` as the stricter headline number.
+
 ## What it does
 
 For each fixture:

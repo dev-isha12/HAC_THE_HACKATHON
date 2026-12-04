@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import { FIXTURES, STRATEGIES, generateIdeas, similarity } from "./evaluate-past-hackathon.mjs";
 
+export { scorePair, strictEvaluate };
+
 function scorePair(idea, actual) {
   const ideaText = `${idea.title} ${idea.oneLiner} ${idea.targetTrack} ${idea.whyThisCouldWin}`.toLowerCase();
   const actualText = actual.toLowerCase();
@@ -191,42 +193,44 @@ function printStrict(result) {
   }
 }
 
-const strategyId = process.argv[2] || "sponsorLiteral";
-const strategy = STRATEGIES[strategyId] ?? STRATEGIES.sponsorLiteral;
-const fixtures = FIXTURES.filter((fixture) => !fixture.pendingWinnerData);
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const strategyId = process.argv[2] || "sponsorLiteral";
+  const strategy = STRATEGIES[strategyId] ?? STRATEGIES.sponsorLiteral;
+  const fixtures = FIXTURES.filter((fixture) => !fixture.pendingWinnerData);
 
-const strictResults = [];
-for (const fixture of fixtures) {
-  const ideas = await generateIdeas(fixture, strategy);
-  const result = strictEvaluate(fixture, ideas);
-  strictResults.push(result);
-  printStrict(result);
+  const strictResults = [];
+  for (const fixture of fixtures) {
+    const ideas = await generateIdeas(fixture, strategy);
+    const result = strictEvaluate(fixture, ideas);
+    strictResults.push(result);
+    printStrict(result);
+  }
+
+  const hits = strictResults.reduce((sum, result) => sum + result.hits, 0);
+  const near = strictResults.reduce((sum, result) => sum + result.near, 0);
+  const miss = strictResults.reduce((sum, result) => sum + result.miss, 0);
+  const score = hits * 2 + near;
+
+  console.log("\n# Strict summary");
+  console.log(`Strategy: ${strategy.name}`);
+  console.log(`HIT ${hits}/15 | NEAR ${near}/15 | MISS ${miss}/15 | SCORE ${score}`);
+
+  fs.mkdirSync("docs/generated", { recursive: true });
+  fs.writeFileSync(
+    "docs/generated/strict-eval.json",
+    JSON.stringify(
+      {
+        generatedAt: new Date().toISOString(),
+        strategyId,
+        strategyName: strategy.name,
+        hits,
+        near,
+        miss,
+        score,
+        results: strictResults,
+      },
+      null,
+      2,
+    ),
+  );
 }
-
-const hits = strictResults.reduce((sum, result) => sum + result.hits, 0);
-const near = strictResults.reduce((sum, result) => sum + result.near, 0);
-const miss = strictResults.reduce((sum, result) => sum + result.miss, 0);
-const score = hits * 2 + near;
-
-console.log("\n# Strict summary");
-console.log(`Strategy: ${strategy.name}`);
-console.log(`HIT ${hits}/15 | NEAR ${near}/15 | MISS ${miss}/15 | SCORE ${score}`);
-
-fs.mkdirSync("docs/generated", { recursive: true });
-fs.writeFileSync(
-  "docs/generated/strict-eval.json",
-  JSON.stringify(
-    {
-      generatedAt: new Date().toISOString(),
-      strategyId,
-      strategyName: strategy.name,
-      hits,
-      near,
-      miss,
-      score,
-      results: strictResults,
-    },
-    null,
-    2,
-  ),
-);
