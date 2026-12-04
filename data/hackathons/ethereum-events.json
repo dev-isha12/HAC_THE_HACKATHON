@@ -1,0 +1,132 @@
+{
+  "ecosystem": "Ethereum",
+  "purpose": "Archive of ETH/EVM hackathons to backfill time-travel evaluation fixtures.",
+  "events": [
+    {
+      "id": "ethonline-2025",
+      "name": "ETHOnline 2025",
+      "year": 2025,
+      "format": "online",
+      "platform": "ETHGlobal",
+      "url": "https://ethglobal.com/events/ethonline2025",
+      "status": "needs-winners"
+    },
+    {
+      "id": "unite-defi-2025",
+      "name": "Unite DeFi 2025",
+      "year": 2025,
+      "format": "online",
+      "platform": "ETHGlobal + 1inch",
+      "url": "https://1inch.com/blog/post/1inch-reveals-hackathon-winners",
+      "status": "verified-fixture-exists"
+    },
+    {
+      "id": "ethglobal-cannes-2025",
+      "name": "ETHGlobal Cannes 2025",
+      "year": 2025,
+      "format": "irl",
+      "platform": "ETHGlobal",
+      "url": "https://ethglobal.com/events/cannes2025",
+      "status": "verified-fixture-exists"
+    },
+    {
+      "id": "ethglobal-taipei-2025",
+      "name": "ETHGlobal Taipei 2025",
+      "year": 2025,
+      "format": "irl",
+      "platform": "ETHGlobal",
+      "url": "https://ethglobal.com/events/taipei2025",
+      "status": "verified-fixture-exists"
+    },
+    {
+      "id": "ethglobal-trifecta-2025",
+      "name": "ETHGlobal Trifecta 2025",
+      "year": 2025,
+      "format": "online",
+      "platform": "ETHGlobal",
+      "url": "https://ethglobal.com/events/trifecta",
+      "status": "needs-winners"
+    },
+    {
+      "id": "ethglobal-open-agents-2026",
+      "name": "ETHGlobal Open Agents",
+      "year": 2026,
+      "format": "online",
+      "platform": "ETHGlobal",
+      "url": "https://ethglobal.com/events/openagents",
+      "status": "needs-winners"
+    },
+    {
+      "id": "ethglobal-agentic-markets-2026",
+      "name": "ETHGlobal Agentic Markets",
+      "year": 2026,
+      "format": "online",
+      "platform": "ETHGlobal",
+      "url": "https://ethglobal.com/events/agenticmarkets",
+      "status": "needs-winners"
+    },
+    {
+      "id": "hackmoney-2026",
+      "name": "HackMoney 2026",
+      "year": 2026,
+      "format": "online",
+      "platform": "ETHGlobal",
+      "url": "https://ethglobal.com/events/hackmoney2026",
+      "status": "needs-winners"
+    },
+    {
+      "id": "ethglobal-nyc-2025",
+      "name": "ETHGlobal New York 2025",
+      "year": 2025,
+      "format": "irl",
+      "platform": "ETHGlobal",
+      "url": "https://ethglobal.com/events/newyork2025",
+      "status": "needs-winners"
+    },
+    {
+      "id": "ethglobal-buenosaires-2025",
+      "name": "ETHGlobal Buenos Aires 2025",
+      "year": 2025,
+      "format": "irl",
+      "platform": "ETHGlobal",
+      "url": "https://ethglobal.com/events/buenosaires",
+      "status": "needs-winners"
+    },
+    {
+      "id": "ethglobal-lisbon-2026",
+      "name": "ETHGlobal Lisbon 2026",
+      "year": 2026,
+      "format": "irl",
+      "platform": "ETHGlobal",
+      "url": "https://ethglobal.com/events/lisbon2026",
+      "status": "needs-winners"
+    },
+    {
+      "id": "ethglobal-tokyo-2026",
+      "name": "ETHGlobal Tokyo 2026",
+      "year": 2026,
+      "format": "irl",
+      "platform": "ETHGlobal",
+      "url": "https://ethglobal.com/events/tokyo2026",
+      "status": "needs-winners"
+    },
+    {
+      "id": "ethglobal-mumbai-2026",
+      "name": "ETHGlobal Mumbai 2026",
+      "year": 2026,
+      "format": "irl",
+      "platform": "ETHGlobal",
+      "url": "https://ethglobal.com/events/mumbai",
+      "status": "needs-winners"
+    },
+    {
+      "id": "ethglobal-cannes-2026",
+      "name": "ETHGlobal Cannes 2026",
+      "year": 2026,
+      "format": "irl",
+      "platform": "ETHGlobal",
+      "url": "https://ethglobal.com/events/cannes2026",
+      "status": "needs-winners"
+    }
+  ]
+}

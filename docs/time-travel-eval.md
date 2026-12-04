@@ -90,3 +90,37 @@ Known major online Solana hackathons:
 These are not included in default scoring until actual winners/finalists are filled in.
 
 Add more fixtures as we collect reliable historical winner data.
+
+## ETH event fixture backfill
+
+Ethereum event archive:
+
+```text
+data/hackathons/ethereum-events.json
+```
+
+Generate candidate fixture files:
+
+```bash
+pnpm backfill:eth-fixtures
+```
+
+Generate one event:
+
+```bash
+pnpm backfill:eth-fixtures ethonline-2025
+```
+
+Output:
+
+```text
+data/fixtures/ethereum/*.json
+```
+
+These files are intentionally marked:
+
+```json
+"verified": false
+```
+
+Do not score them until actual winners/finalists and bounty tracks are manually verified.

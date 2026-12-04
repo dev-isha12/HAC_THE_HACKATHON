@@ -16,7 +16,8 @@
     "eval:strict": "node scripts/evaluate-strict.mjs",
     "eval:strict:ensemble": "node scripts/evaluate-strict-ensemble.mjs",
     "eval:solana": "node scripts/evaluate-solana-hackathon.mjs",
-    "eval:solana:strategies": "node scripts/evaluate-solana-strategies.mjs"
+    "eval:solana:strategies": "node scripts/evaluate-solana-strategies.mjs",
+    "backfill:eth-fixtures": "node scripts/backfill-eth-fixtures.mjs"
   },
   "dependencies": {
     "next": "16.4.6",
