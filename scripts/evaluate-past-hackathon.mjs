@@ -343,6 +343,11 @@ export const STRATEGIES = {
     instructions:
       "Use the fixture's likelyWinningArchetypes and bountyTracksBefore literally. Generate one concrete implementation per likely archetype or bounty track. Do not abstract them into generic categories. The title and mechanism should preserve the archetype: e.g. AI DeFi agent, P2P local currency exchange, SMS crypto transfer, prediction market, private browsing wallet, EIP-7702 checkout, Fusion+ target-chain adapter.",
   },
+  archetypeExact: {
+    name: "Archetype exact coverage",
+    instructions:
+      "Cover the fixture's likelyWinningArchetypes as literally as possible, preserving the key mechanism words in the idea title and one-liner. If likely archetypes include AI DeFi agent, P2P local currency exchange, SMS crypto transfer, prediction market, privacy/doxxing exposure, EIP-7702 checkout, private browsing wallet, or target-chain Fusion+ adapter, generate those exact shapes rather than adjacent variants. Do not use actual project names.",
+  },
 };
 
 function loadEnv() {
@@ -446,7 +451,6 @@ Return JSON:
     };
   const response = await fetchWithRetry(`${base.replace(/\/$/, "")}/chat/completions`, {
     method: "POST",
-    signal: AbortSignal.timeout(180_000),
     headers: {
       Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
@@ -616,15 +620,18 @@ function formatSponsorIntelligence(sponsors = []) {
     .join("\n");
 }
 
-async function fetchWithRetry(url, init, attempts = 3) {
+async function fetchWithRetry(url, init, attempts = 5) {
   let lastError;
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
     try {
-      return await fetch(url, init);
+      return await fetch(url, {
+        ...init,
+        signal: AbortSignal.timeout(180_000),
+      });
     } catch (error) {
       lastError = error;
       if (attempt === attempts) break;
-      await new Promise((resolve) => setTimeout(resolve, attempt * 1500));
+      await new Promise((resolve) => setTimeout(resolve, attempt * 2500));
     }
   }
   throw lastError;

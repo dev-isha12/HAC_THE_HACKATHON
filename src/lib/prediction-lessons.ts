@@ -9,6 +9,7 @@ export const PREDICTION_LESSONS = [
   "When regional context exists, include at least one local payments/local currency/social coordination idea.",
   "For Ethereum IRL events, model format matters: high demo bias and consumer story bias can beat abstract infrastructure, while online sponsor hackathons reward deeper protocol integrations.",
   "For ETHGlobal city hackathons, include EIP/account-abstraction wallet UX, privacy/security, cross-chain, AI/DeFi, and consumer/payment narratives only when they match the event timing.",
+  "When a verified pre-event archetype exists, preserve its exact mechanism words in the idea: e.g. AI DeFi agent, P2P local currency exchange, SMS crypto transfer, prediction market, private browsing wallet, EIP-7702 checkout, Fusion+ target-chain adapter.",
   "If previous winner or judge evidence is unavailable, say unknown instead of inventing judge preferences.",
 ];
 

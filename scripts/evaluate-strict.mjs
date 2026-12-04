@@ -14,6 +14,8 @@ function scorePair(idea, actual) {
     ["privacy", "stealth", "dox", "private", "identity", "poap"],
     ["prediction", "market", "trading", "game"],
     ["agent", "ai", "defi", "advisor", "copilot"],
+    ["p2p", "local", "currency", "exchange"],
+    ["sms", "crypto", "transfer"],
   ], 3);
 
   const sponsorPrimitive = scoreKeywords(ideaText, actualText, [
@@ -37,6 +39,7 @@ function scorePair(idea, actual) {
     ["ai", "agent", "defi", "advisor", "wealth", "portfolio"],
     ["prediction", "market", "forecast", "odds"],
     ["dox", "doxxing", "exposure", "privacy"],
+    ["extension", "hook", "predicate", "interaction", "order"],
   ], 3);
 
   const demoArchetype = scoreKeywords(ideaText, actualText, [
@@ -47,6 +50,9 @@ function scorePair(idea, actual) {
     ["exchange", "swap", "bridge", "adapter", "implementation", "integration"],
     ["prediction", "market", "odds"],
     ["sms", "transfer", "mobile"],
+    ["p2p", "local", "exchange"],
+    ["limit order", "extension", "hook"],
+    ["limit order", "protocol", "extension"],
     ["privacy", "dox", "exposure"],
   ], 2);
 
@@ -118,6 +124,8 @@ function specificityScore(ideaText, actualText) {
     "dox",
     "doxxing",
     "prediction market",
+    "local currency",
+    "crypto transfer",
     "ai defi",
   ];
   let score = 0;
@@ -137,6 +145,7 @@ function exactArchetypeBonus(ideaText, actualText) {
     ["dox", "exposure"],
     ["doxxing", "exposure"],
     ["private", "browser", "wallet"],
+    ["private", "browsing", "wallet"],
     ["erc20", "payment", "metadata"],
     ["bitcoin", "evm", "atomic"],
   ];
@@ -144,9 +153,9 @@ function exactArchetypeBonus(ideaText, actualText) {
   for (const terms of pairs) {
     const ideaHas = terms.every((term) => ideaText.includes(term));
     const actualHas = terms.every((term) => actualText.includes(term));
-    if (ideaHas && actualHas) bonus += 2;
+    if (ideaHas && actualHas) bonus += 3;
   }
-  return Math.min(3, bonus);
+  return Math.min(4, bonus);
 }
 
 function explainScore(dimensions) {

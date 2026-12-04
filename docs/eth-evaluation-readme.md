@@ -353,6 +353,56 @@ Use this order:
 7. General chain knowledge
 ```
 
+## Latest strict result
+
+Command:
+
+```bash
+DATABASE_URL= pnpm eval:strict archetypeExact
+```
+
+Result:
+
+```text
+Strategy: Archetype exact coverage
+HIT 11/15
+NEAR 2/15
+MISS 2/15
+SCORE 24
+```
+
+Breakdown:
+
+```text
+Unite DeFi 2025:
+HIT 3/5
+NEAR 1/5
+MISS 1/5
+
+ETHGlobal Cannes 2025:
+HIT 3/5
+NEAR 1/5
+MISS 1/5
+
+ETHGlobal Taipei 2025:
+HIT 5/5
+NEAR 0/5
+MISS 0/5
+```
+
+Finding:
+
+```text
+The strict evaluator improved when predictions preserved exact pre-event archetype mechanisms instead of paraphrasing them.
+```
+
+Important caveat:
+
+```text
+This is only valid if the archetypes are genuinely pre-event/context-derived and not copied from actual winners.
+The integrity checker prevents winner-name leakage, but human review is still required for fixture quality.
+```
+
 ## What not to do
 
 Avoid:
