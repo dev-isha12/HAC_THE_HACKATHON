@@ -72,7 +72,7 @@ The goal is not to prove exact prediction. The goal is to find:
 Solana/Colosseum archive scaffolding lives in:
 
 ```text
-data/hackathons/solana-colosseum-archive.json
+data/blockchains/solana/colosseum-archive.json
 ```
 
 Known major online Solana hackathons:
@@ -96,7 +96,7 @@ Add more fixtures as we collect reliable historical winner data.
 Ethereum event archive:
 
 ```text
-data/hackathons/ethereum-events.json
+data/blockchains/ethereum/events.json
 ```
 
 The archive includes online ETHGlobal events plus India-accessible Ethereum events such as:

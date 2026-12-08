@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const ARCHIVE_PATH = "data/hackathons/ethereum-events.json";
+const ARCHIVE_PATH = "data/blockchains/ethereum/events.json";
 const OUTPUT_DIR = "data/fixtures/ethereum";
 
 function loadEnv() {
