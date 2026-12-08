@@ -1,0 +1,5 @@
+[
+  { "submissionId": "testcon2026:alpha-a1", "kind": "partner_prize", "trackId": "testcon2026:acme:best-hook", "sponsor": "Acme Protocol", "label": "1st", "amountUsd": 3000, "source": { "url": "https://example.com/showcase/alpha-a1", "capturedAt": "2026-12-09T00:00:00Z", "phase": "post-event" } },
+  { "submissionId": "testcon2026:gamma-c3", "kind": "partner_prize", "trackId": "testcon2026:widget:pool", "sponsor": "Widget Labs", "label": "Pool share", "amountUsd": 500, "source": { "url": "https://example.com/showcase/gamma-c3", "capturedAt": "2026-12-09T00:00:00Z", "phase": "post-event" } },
+  { "submissionId": "testcon2026:alpha-a1", "kind": "finalist", "trackId": null, "sponsor": null, "label": "Finalist", "amountUsd": null, "source": { "url": "https://example.com/showcase/alpha-a1", "capturedAt": "2026-12-09T00:00:00Z", "phase": "post-event" } }
+]

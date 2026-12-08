@@ -1,0 +1,24 @@
+[
+  {
+    "id": "testcon2026:acme:best-hook",
+    "sponsor": "Acme Protocol",
+    "title": "Best Acme Hook",
+    "totalUsd": 6000,
+    "places": [{ "label": "1st", "amountUsd": 3000, "count": 1 }, { "label": "2nd", "amountUsd": 2000, "count": 1 }, { "label": "3rd", "amountUsd": 1000, "count": 1 }],
+    "winnerSlots": 3,
+    "requirementText": "Build a hook on the Acme pool manager.",
+    "judgingText": "Depth of integration, originality, working demo.",
+    "source": { "url": "https://example.com/events/testcon2026/prizes", "capturedAt": "2026-03-05T20:00:00Z", "phase": "pre-event" }
+  },
+  {
+    "id": "testcon2026:widget:pool",
+    "sponsor": "Widget Labs",
+    "title": "Widget prize pool",
+    "totalUsd": 2000,
+    "places": [{ "label": "Pool share", "amountUsd": 500, "count": 4 }],
+    "winnerSlots": 4,
+    "requirementText": "Use the Widget SDK anywhere in your project.",
+    "judgingText": "",
+    "source": { "url": "https://example.com/events/testcon2026/prizes", "capturedAt": "2026-03-05T20:00:00Z", "phase": "pre-event" }
+  }
+]

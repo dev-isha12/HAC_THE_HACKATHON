@@ -1,7 +1,15 @@
 import fs from "node:fs";
-import { FIXTURES, STRATEGIES, generateIdeas, similarity } from "./evaluate-past-hackathon.mjs";
+import { FIXTURES, STRATEGIES, generateIdeas, noModelBaselineIdeas, printDevSetWarning, similarity } from "./evaluate-past-hackathon.mjs";
 
-export { scorePair, strictEvaluate };
+export { scorePair, strictEvaluate, strictNoModelBaseline };
+
+function strictNoModelBaseline(fixtures) {
+  const results = fixtures.map((fixture) => strictEvaluate(fixture, noModelBaselineIdeas(fixture)));
+  const hits = results.reduce((sum, result) => sum + result.hits, 0);
+  const near = results.reduce((sum, result) => sum + result.near, 0);
+  const miss = results.reduce((sum, result) => sum + result.miss, 0);
+  return { hits, near, miss, score: hits * 2 + near, results };
+}
 
 function scorePair(idea, actual) {
   const ideaText = `${idea.title} ${idea.oneLiner} ${idea.targetTrack} ${idea.whyThisCouldWin}`.toLowerCase();
@@ -203,9 +211,19 @@ function printStrict(result) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
+  const fixtures = FIXTURES.filter((fixture) => !fixture.pendingWinnerData);
+  printDevSetWarning(fixtures);
+
+  if (process.argv[2] === "--baseline-only") {
+    const baseline = strictNoModelBaseline(fixtures);
+    for (const result of baseline.results) printStrict(result);
+    console.log("\n# No-model baseline (no API calls)");
+    console.log(`HIT ${baseline.hits}/15 | NEAR ${baseline.near}/15 | MISS ${baseline.miss}/15 | SCORE ${baseline.score}`);
+    process.exit(0);
+  }
+
   const strategyId = process.argv[2] || "sponsorLiteral";
   const strategy = STRATEGIES[strategyId] ?? STRATEGIES.sponsorLiteral;
-  const fixtures = FIXTURES.filter((fixture) => !fixture.pendingWinnerData);
 
   const strictResults = [];
   for (const fixture of fixtures) {
@@ -220,9 +238,12 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const miss = strictResults.reduce((sum, result) => sum + result.miss, 0);
   const score = hits * 2 + near;
 
+  const baseline = strictNoModelBaseline(fixtures);
+
   console.log("\n# Strict summary");
   console.log(`Strategy: ${strategy.name}`);
   console.log(`HIT ${hits}/15 | NEAR ${near}/15 | MISS ${miss}/15 | SCORE ${score}`);
+  console.log(`No-model baseline: HIT ${baseline.hits}/15 | NEAR ${baseline.near}/15 | MISS ${baseline.miss}/15 | SCORE ${baseline.score}`);
 
   fs.mkdirSync("docs/generated", { recursive: true });
   fs.writeFileSync(
@@ -236,6 +257,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         near,
         miss,
         score,
+        split: "dev",
+        noModelBaseline: { hits: baseline.hits, near: baseline.near, miss: baseline.miss, score: baseline.score },
         results: strictResults,
       },
       null,

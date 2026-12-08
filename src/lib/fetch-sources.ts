@@ -1,4 +1,5 @@
 import type { FetchedSource, SourceSeed } from "./types";
+import { BlockedUrlError, assertPublicHttpUrl, safeFetch } from "./url-safety";
 
 const MAX_SOURCE_CHARS = 8_000;
 
@@ -24,7 +25,19 @@ export async function fetchSources(seeds: SourceSeed[]): Promise<FetchedSource[]
 async function fetchOneSource(seed: SourceSeed): Promise<FetchedSource> {
   const fetchedAt = new Date().toISOString();
   try {
-    const response = await fetch(seed.url, {
+    await assertPublicHttpUrl(seed.url);
+  } catch (error) {
+    return {
+      ...seed,
+      fetchedAt,
+      ok: false,
+      text: "",
+      error: error instanceof Error ? error.message : "Blocked URL",
+    };
+  }
+
+  try {
+    const response = await safeFetch(seed.url, {
       signal: AbortSignal.timeout(12_000),
       headers: {
         "User-Agent": "JudgeSwarmRadar/0.1 (+local research agent)",
@@ -55,6 +68,9 @@ async function fetchOneSource(seed: SourceSeed): Promise<FetchedSource> {
       error,
     };
   } catch (error) {
+    if (error instanceof BlockedUrlError) {
+      return { ...seed, fetchedAt, ok: false, text: "", error: error.message };
+    }
     const jinaText = await fetchWithJinaReader(seed.url);
     if (jinaText) {
       return {

@@ -5,6 +5,7 @@ import { Pool } from "pg";
 export const FIXTURES = [
   {
     id: "unite-defi-2025",
+    split: "dev",
     name: "Unite DeFi 2025",
     cutoffDate: "2025-07-24",
     organizer: "ETHGlobal + 1inch",
@@ -88,6 +89,7 @@ export const FIXTURES = [
   },
   {
     id: "ethglobal-cannes-2025",
+    split: "dev",
     name: "ETHGlobal Cannes 2025",
     cutoffDate: "2025-07-03",
     organizer: "ETHGlobal",
@@ -164,6 +166,7 @@ export const FIXTURES = [
   },
   {
     id: "ethglobal-taipei-2025",
+    split: "dev",
     name: "ETHGlobal Taipei 2025",
     cutoffDate: "2025-04-17",
     organizer: "ETHGlobal",
@@ -647,6 +650,34 @@ export function tokenize(text) {
   );
 }
 
+export const DEV_SET_WARNING =
+  "DEV SET ONLY: these 2025 fixtures are not valid evidence of prediction. Their pre-event context was partly written from the known winners, and GPT-5.5 (knowledge cutoff Dec 1, 2025) may have seen the results. Use them for debugging only; compare every score with the no-model baseline. See docs/sniper-plan.md.";
+
+export function printDevSetWarning(fixtures) {
+  if (fixtures.some((fixture) => fixture.split === "dev")) console.log(`\nWARNING: ${DEV_SET_WARNING}\n`);
+}
+
+/**
+ * Baseline that calls no model: the 5 "ideas" are the fixture's own pre-event text
+ * (likely archetypes + bounty track primitives). A strategy that cannot beat this is
+ * measuring the fixture, not the model.
+ */
+export function noModelBaselineIdeas(fixture) {
+  const archetypes = fixture.hackathonContextModel?.likelyWinningArchetypes ?? [];
+  const tracks = fixture.bountyTracksBefore ?? [];
+  if (!tracks.length) return [];
+  return Array.from({ length: 5 }, (_, index) => {
+    const track = tracks[index % tracks.length];
+    return {
+      title: archetypes.length ? archetypes[index % archetypes.length] : track.trackName,
+      oneLiner: track.requiredPrimitive,
+      targetTrack: track.trackName,
+      whyThisCouldWin: track.judgingText,
+      judgeBasis: "no-model baseline (copied fixture text)",
+    };
+  });
+}
+
 export function similarity(a, b) {
   const ta = tokenize(a);
   const tb = tokenize(b);
@@ -713,6 +744,7 @@ export async function runEvaluation(selectedId = "all", strategyId = "circumstan
     throw new Error(`Unknown fixture "${selectedId}". Available: ${FIXTURES.map((fixture) => fixture.id).join(", ")}`);
   }
 
+  printDevSetWarning(selected);
   const allResults = [];
   for (const fixture of selected) {
     const ideas = await generateIdeas(fixture, strategy);
@@ -726,10 +758,22 @@ export async function runEvaluation(selectedId = "all", strategyId = "circumstan
   const totalHits = allResults.reduce((sum, result) => sum + result.hitCount, 0);
   const totalNear = allResults.reduce((sum, result) => sum + result.nearCount, 0);
   const totalIdeas = allResults.length * 5;
+  const baselineResults = selected.map((fixture) => evaluate(fixture, noModelBaselineIdeas(fixture)));
+  const baselineHits = baselineResults.reduce((sum, result) => sum + result.hitCount, 0);
+  const baselineNear = baselineResults.reduce((sum, result) => sum + result.nearCount, 0);
   console.log(`\nStrategy: ${strategy.name}`);
   console.log(`Overall hit-ish score: ${totalHits}/${totalIdeas}`);
   console.log(`Overall near misses: ${totalNear}/${totalIdeas}`);
-  return { strategyId, strategyName: strategy.name, totalHits, totalNear, totalIdeas, results: allResults };
+  console.log(`No-model baseline: hits ${baselineHits}/${totalIdeas}, near ${baselineNear}/${totalIdeas}`);
+  return {
+    strategyId,
+    strategyName: strategy.name,
+    totalHits,
+    totalNear,
+    totalIdeas,
+    noModelBaseline: { totalHits: baselineHits, totalNear: baselineNear },
+    results: allResults,
+  };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {

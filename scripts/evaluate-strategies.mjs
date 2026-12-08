@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import { FIXTURES, STRATEGIES, generateIdeas, evaluate } from "./evaluate-past-hackathon.mjs";
+import { FIXTURES, STRATEGIES, generateIdeas, evaluate, noModelBaselineIdeas, printDevSetWarning } from "./evaluate-past-hackathon.mjs";
 
 const SCORABLE_FIXTURES = FIXTURES.filter((fixture) => !fixture.pendingWinnerData);
 
@@ -19,7 +19,6 @@ function deriveLessons(strategyResults) {
     "Treat sponsor track wording as binding. If a track names a protocol/API/chain, propose direct implementations, not adjacent apps.",
     "For broad ETHGlobal events, always cover at least one consumer/social/payment idea, one privacy/security idea, one cross-chain idea, and one AI/DeFi idea when those narratives are present.",
     "Prefer concrete demo artifacts over categories: adapters, modules, test harnesses, wallets, proof flows, checkout flows, games, or simulators.",
-    "When regional context exists, include at least one local payments/local currency/social coordination idea.",
     "If previous winner or judge evidence is unavailable, say unknown instead of inventing judge preferences.",
   ];
 
@@ -55,6 +54,7 @@ async function runStrategy(strategyId) {
   };
 }
 
+printDevSetWarning(SCORABLE_FIXTURES);
 const selected = process.argv.slice(2);
 const strategyIds = selected.length ? selected : Object.keys(STRATEGIES);
 const strategyResults = [];
@@ -72,10 +72,22 @@ for (const strategyId of strategyIds) {
 
 strategyResults.sort((a, b) => b.score - a.score);
 
+const baselineResults = SCORABLE_FIXTURES.map((fixture) => evaluate(fixture, noModelBaselineIdeas(fixture)));
+const baselineHits = baselineResults.reduce((sum, result) => sum + result.hitCount, 0);
+const baselineNear = baselineResults.reduce((sum, result) => sum + result.nearCount, 0);
+const baselineIdeas = SCORABLE_FIXTURES.length * 5;
+const noModelBaseline = {
+  totalHits: baselineHits,
+  totalNear: baselineNear,
+  totalIdeas: baselineIdeas,
+  score: baselineHits * 2 + baselineNear,
+};
+
 console.log("\n# Strategy leaderboard");
 for (const [index, result] of strategyResults.entries()) {
   console.log(`${index + 1}. ${result.strategyName} — hits ${result.totalHits}/${result.totalIdeas}, near ${result.totalNear}/${result.totalIdeas}, score ${result.score}`);
 }
+console.log(`   No-model baseline — hits ${noModelBaseline.totalHits}/${baselineIdeas}, near ${noModelBaseline.totalNear}/${baselineIdeas}, score ${noModelBaseline.score}`);
 
 const lessons = deriveLessons(strategyResults);
 fs.mkdirSync("docs/generated", { recursive: true });
@@ -91,6 +103,8 @@ fs.writeFileSync(
         totalIdeas: result.totalIdeas,
         score: result.score,
       })),
+      split: "dev",
+      noModelBaseline,
       ...lessons,
     },
     null,

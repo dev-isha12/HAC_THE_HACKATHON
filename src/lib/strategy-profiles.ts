@@ -38,12 +38,22 @@ export const STRATEGY_PROFILE_COPY: Record<StrategyProfile, string> = {
   ].join("\n"),
 };
 
+export const STRATEGY_PROFILES = Object.keys(STRATEGY_PROFILE_COPY) as StrategyProfile[];
+
+export function isStrategyProfile(value: unknown): value is StrategyProfile {
+  return typeof value === "string" && (STRATEGY_PROFILES as string[]).includes(value);
+}
+
+/** One recognised chain family -> its profile; several different families (or none) -> "mixed". */
 export function inferStrategyProfile(focusChains: string[]): StrategyProfile {
-  const text = focusChains.join(" ").toLowerCase();
-  if (text.includes("solana")) return "solana";
-  if (text.includes("base")) return "base";
-  if (text.includes("monad")) return "monad";
-  if (text.includes("ethereum") || text.includes("eth") || text.includes("evm")) return "ethereum";
-  return "mixed";
+  const profiles = new Set<StrategyProfile>();
+  for (const chain of focusChains) {
+    const text = chain.toLowerCase();
+    if (text.includes("solana")) profiles.add("solana");
+    else if (text.includes("base")) profiles.add("base");
+    else if (text.includes("monad")) profiles.add("monad");
+    else if (text.includes("ethereum") || text.includes("eth") || text.includes("evm")) profiles.add("ethereum");
+  }
+  return profiles.size === 1 ? [...profiles][0] : "mixed";
 }
 

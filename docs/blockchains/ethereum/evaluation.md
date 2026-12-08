@@ -1,5 +1,25 @@
 # Ethereum Hackathon Prediction Evaluation Log
 
+> **Status (Dec 9, 2026): the results below are not valid evidence of prediction.**
+>
+> A baseline that calls no model, and just submits the fixtures' own "pre-event" text as the five ideas, beats every strategy recorded here:
+>
+> | Scorer | No-model baseline | Best recorded model result |
+> | --- | --- | --- |
+> | Strict (`pnpm eval:baseline`) | HIT 11/15, NEAR 3/15, score 25 | `archetypeExact`: HIT 11/15, NEAR 2/15, score 24 |
+> | Legacy similarity (`pnpm eval:past`) | HIT 14/15, NEAR 1/15, score 29 | `sponsorLiteral`: HIT 8/15, NEAR 1/15, score 17 |
+>
+> Why:
+>
+> - The Cannes and Taipei fixtures' "pre-event" tracks and archetypes were partly written from the known winners (e.g. "SMS/mobile transfers" → cellfi, "doxxing exposure" → How Doxxed Am I, "one-tap ERC20 payments with metadata" → BeamPay). The integrity check only looks for winner names, so it passes.
+> - The strict scorer's keyword bonuses (`exactArchetypeBonus`) use the same winner phrases, and the live prompt told the model to reuse them.
+> - The Taipei cutoff date (2025-04-17) is after the event (April 4–6, 2025).
+> - Several ideas can score as hits against the same winner.
+> - GPT-5.5's knowledge cutoff is Dec 1, 2025, so it may have seen all three events' results.
+> - 15 data points, with strategies tuned on the same 15.
+>
+> All three fixtures are now marked `split: "dev"` (debugging only). Every eval report prints the no-model baseline next to the model score. The replacement evaluation is described in [`docs/sniper-plan.md`](../../sniper-plan.md).
+
 This file records what we tested, what changed, scores, and lessons learned while improving JudgeSwarm’s Ethereum hackathon prediction quality.
 
 The goal is not to claim perfect prediction. The goal is to track whether each system change improves time-travel performance under strict conditions.

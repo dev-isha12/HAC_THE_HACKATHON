@@ -6,7 +6,7 @@ import { persistRadarResult } from "./memory";
 import { synthesizeWithOpenAI, getOpenAiModel } from "./openai";
 import { discoverJinaSources, isJinaEnabled } from "./source-discovery";
 import { selectSources } from "./source-registry";
-import { inferStrategyProfile } from "./strategy-profiles";
+import { inferStrategyProfile, isStrategyProfile } from "./strategy-profiles";
 import type { RadarRequest, RadarResult, SourceSeed } from "./types";
 
 export async function runRadar(rawRequest: Partial<RadarRequest>): Promise<RadarResult> {
@@ -74,7 +74,9 @@ function normalizeRequest(raw: Partial<RadarRequest>): RadarRequest {
     focusChains: focusChains.length ? focusChains : ["Ethereum"],
     customSources: normalizeStringArray(raw.customSources).filter(isLikelyUrl).slice(0, 8),
     maxSources: clampInteger(raw.maxSources, 8, 30, 18),
-    strategyProfile: raw.strategyProfile ?? inferStrategyProfile(focusChains.length ? focusChains : ["Ethereum"]),
+    strategyProfile: isStrategyProfile(raw.strategyProfile)
+      ? raw.strategyProfile
+      : inferStrategyProfile(focusChains.length ? focusChains : ["Ethereum"]),
   };
 }
 

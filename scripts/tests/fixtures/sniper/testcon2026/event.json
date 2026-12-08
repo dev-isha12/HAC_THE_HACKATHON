@@ -1,0 +1,13 @@
+{
+  "id": "testcon2026",
+  "name": "TestCon 2026 (synthetic test fixture)",
+  "platform": "ETHGlobal",
+  "format": "irl",
+  "startDate": "2026-03-06",
+  "endDate": "2026-03-08",
+  "url": "https://example.com/events/testcon2026",
+  "split": "test",
+  "partnerPrizeLimit": 3,
+  "submissionCount": 4,
+  "capturedAt": "2026-12-09T00:00:00Z"
+}

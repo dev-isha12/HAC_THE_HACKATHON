@@ -5,6 +5,10 @@ for (const fixture of FIXTURES) {
   if (fixture.pendingWinnerData) continue;
 
   assert.ok(fixture.id, "fixture id required");
+  assert.ok(["dev", "test"].includes(fixture.split), `${fixture.id}: split must be "dev" or "test"`);
+  if (fixture.split === "test") {
+    assert.ok(new Date(fixture.cutoffDate) > new Date("2025-12-01"), `${fixture.id}: test fixtures must be after the generator model's knowledge cutoff (2025-12-01)`);
+  }
   assert.ok(fixture.name, `${fixture.id}: name required`);
   assert.ok(fixture.cutoffDate, `${fixture.id}: cutoffDate required`);
   assert.ok(Array.isArray(fixture.actualWinners), `${fixture.id}: actualWinners must be array`);

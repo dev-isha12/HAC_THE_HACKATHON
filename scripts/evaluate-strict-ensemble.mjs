@@ -1,6 +1,6 @@
 import fs from "node:fs";
-import { FIXTURES, STRATEGIES, generateIdeas } from "./evaluate-past-hackathon.mjs";
-import { strictEvaluate } from "./evaluate-strict.mjs";
+import { FIXTURES, STRATEGIES, generateIdeas, printDevSetWarning } from "./evaluate-past-hackathon.mjs";
+import { strictEvaluate, strictNoModelBaseline } from "./evaluate-strict.mjs";
 
 const DEFAULT_STRATEGIES = ["sponsorLiteral", "bountyLiteral", "archetypeLiteral", "ethContextModel"];
 const strategyIds = process.argv.slice(2).length ? process.argv.slice(2) : DEFAULT_STRATEGIES;
@@ -93,6 +93,7 @@ function printEnsemble(result) {
 }
 
 const fixtures = FIXTURES.filter((fixture) => !fixture.pendingWinnerData);
+printDevSetWarning(fixtures);
 const allResults = [];
 
 for (const fixture of fixtures) {
@@ -125,6 +126,8 @@ const score = hits * 2 + near;
 console.log("\n# Strict ensemble summary");
 console.log(`Strategies: ${strategyIds.join(", ")}`);
 console.log(`HIT ${hits}/15 | NEAR ${near}/15 | MISS ${miss}/15 | SCORE ${score}`);
+const baseline = strictNoModelBaseline(fixtures);
+console.log(`No-model baseline: HIT ${baseline.hits}/15 | NEAR ${baseline.near}/15 | MISS ${baseline.miss}/15 | SCORE ${baseline.score}`);
 
 fs.mkdirSync("docs/generated", { recursive: true });
 fs.writeFileSync(
@@ -137,6 +140,8 @@ fs.writeFileSync(
       near,
       miss,
       score,
+      split: "dev",
+      noModelBaseline: { hits: baseline.hits, near: baseline.near, miss: baseline.miss, score: baseline.score },
       results: allResults,
     },
     null,

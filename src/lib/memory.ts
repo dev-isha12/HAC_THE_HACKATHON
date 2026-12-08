@@ -1,9 +1,20 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import { persistRadarResultToDatabase } from "./database";
+import { getRealEnv } from "./env";
 import type { RadarResult } from "./types";
 
-const MEMORY_DIR = ".judgeswarm";
+/**
+ * Where local run memory is written. Vercel's project folder is read-only, so deployed
+ * runs use the temp dir (ephemeral). Override with JUDGESWARM_MEMORY_DIR.
+ */
+function getMemoryDir(): string {
+  const configured = getRealEnv("JUDGESWARM_MEMORY_DIR");
+  if (configured) return path.resolve(configured);
+  if (process.env.VERCEL === "1") return path.join(os.tmpdir(), "judgeswarm");
+  return path.join(process.cwd(), ".judgeswarm");
+}
 
 type MemoryIndex = {
   updatedAt: string;
@@ -25,8 +36,26 @@ type MemoryIndex = {
 
 export async function persistRadarResult(result: RadarResult): Promise<string[]> {
   const warnings: string[] = [];
-  const root = process.cwd();
-  const memoryDir = path.join(root, MEMORY_DIR);
+
+  try {
+    await persistRadarResultToDisk(result);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unknown file system error";
+    warnings.push(`Local run memory could not be saved: ${message}`);
+  }
+
+  try {
+    await persistRadarResultToDatabase(result);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unknown database persistence error";
+    warnings.push(`DATABASE_URL is set but Neon/Postgres persistence failed: ${message}`);
+  }
+
+  return warnings;
+}
+
+async function persistRadarResultToDisk(result: RadarResult): Promise<void> {
+  const memoryDir = getMemoryDir();
   const runsDir = path.join(memoryDir, "runs");
   await mkdir(runsDir, { recursive: true });
 
@@ -62,15 +91,6 @@ export async function persistRadarResult(result: RadarResult): Promise<string[]>
   };
 
   await writeFile(indexPath, JSON.stringify(next, null, 2), "utf8");
-
-  try {
-    await persistRadarResultToDatabase(result);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "Unknown database persistence error";
-    warnings.push(`DATABASE_URL is set but Neon/Postgres persistence failed: ${message}`);
-  }
-
-  return warnings;
 }
 
 async function readMemoryIndex(indexPath: string): Promise<MemoryIndex> {

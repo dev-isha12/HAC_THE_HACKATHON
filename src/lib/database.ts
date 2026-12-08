@@ -365,7 +365,10 @@ export async function getRadarMemoryContext(focusChains: string[] = []): Promise
         `select
           p.chain,
           p.problem,
-          max(p.severity) as severity,
+          -- severity is text, so max() would sort alphabetically ('medium' > 'low' > 'high').
+          case max(case p.severity when 'high' then 3 when 'medium' then 2 when 'low' then 1 else 0 end)
+            when 3 then 'high' when 2 then 'medium' when 1 then 'low' else 'medium'
+          end as severity,
           count(*) as seen_count,
           max(r.created_at) as last_seen_at
         from radar_problems p

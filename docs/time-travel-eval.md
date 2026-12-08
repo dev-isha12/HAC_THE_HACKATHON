@@ -1,5 +1,7 @@
 # Time-travel evaluation
 
+> **Status (Dec 9, 2026):** the three scored fixtures are dev-only and their scores are not valid evidence (see the status note in `docs/blockchains/ethereum/evaluation.md`). Run `pnpm eval:baseline` to see the no-model baseline. The replacement evaluation is in `docs/sniper-plan.md`.
+
 This is the harness for testing whether JudgeSwarm can predict hackathon-worthy ideas before seeing winners.
 
 Run all included fixtures:
