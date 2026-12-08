@@ -114,10 +114,10 @@ export type RadarResult = {
   };
   environment: {
     hasOpenAiKey: boolean;
-    hasTypesafeKey: boolean;
+    hasDecisionJudgeKey: boolean;
     hasDatabaseUrl: boolean;
     jinaEnabled: boolean;
-    judgeMode: "jev" | "local";
+    judgeMode: "gemini" | "local";
   };
   inputs: RadarRequest;
   sources: FetchedSource[];

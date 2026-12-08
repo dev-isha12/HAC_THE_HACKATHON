@@ -2,7 +2,7 @@
 
 A local-first Web3 hackathon idea intelligence MVP.
 
-It fetches high-signal public sources, asks GPT to extract chain problems and generate a 3-idea knowledge-backed shortlist, then uses JEV/TypeSafe or local heuristics for brutal scoring.
+It fetches high-signal public sources, asks GPT to extract chain problems and generate a 3-idea knowledge-backed shortlist, then uses Gemini Decision or local heuristics for brutal scoring.
 
 ## Setup
 
@@ -19,7 +19,7 @@ AZURE_OPENAI_BASE_URL="https://neatlogs-projects.openai.azure.com/openai/v1"
 AZURE_OPENAI_MODEL="gpt-5.5"
 
 # Optional for now. Without this, JudgeSwarm uses local brutal scoring heuristics.
-TYPESAFE_API_KEY=""
+GEMINI_API_KEY=""
 
 # Optional Neon/Postgres memory.
 DATABASE_URL="..."
@@ -38,8 +38,8 @@ Open the local URL from the terminal.
 - Curated source registry for ETHGlobal, Devpost, DoraHacks, Ethereum, Solana, Base, Monad, Chainlink, Circle, Wormhole, GitHub, and Ethereum Magicians.
 - Custom source input for hackathon URLs, blogs, docs, or winner posts.
 - GPT synthesis into chain problems and 10 project ideas.
-- JEV scoring when `TYPESAFE_API_KEY` is available.
-- Local brutal heuristic scoring when JEV is not available.
+- Gemini Decision scoring when `GEMINI_API_KEY` or `GOOGLE_API_KEY` is available.
+- Local brutal heuristic scoring when Gemini Decision is not available.
 - Keyless Jina Search for extra source discovery.
 - Jina Reader fallback when normal page fetches are blocked or too thin.
 - Optional Neon/Postgres persistence through `DATABASE_URL`.
@@ -52,7 +52,7 @@ Open the local URL from the terminal.
 - Source fetching is basic HTML/text extraction, not a full crawler.
 - X/Twitter, Reddit, YouTube transcripts, and Colosseum Copilot are not wired yet.
 - If `AZURE_OPENAI_API_KEY` or `OPENAI_API_KEY` is missing, ideas are placeholders.
-- If `TYPESAFE_API_KEY` is missing, scoring uses local heuristics instead of JEV. This is expected for now.
+- If `GEMINI_API_KEY` or `GOOGLE_API_KEY` is missing, scoring uses local heuristics instead of Gemini Decision. This is expected for now.
 
 ## Neon setup
 

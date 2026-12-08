@@ -1,10 +1,26 @@
 import type { IdeaCard, JevScore, JudgePersonaScore, RankedIdea } from "./types";
 import { getRealEnv } from "./env";
 
-const TYPESAFE_URL = "https://api.typesafe.ai/v1/systemone";
+const GEMINI_DECISIONS_URL = "https://generativelanguage.googleapis.com/v1beta/decisions";
+
+type DecisionAnswer = {
+  type?: "score" | "noul" | "choice";
+  score?: number;
+  noul?: number;
+  choice?: string;
+  confidence?: number;
+};
+
+export function getJudgeModel(): string {
+  return getRealEnv("GEMINI_DECISION_MODEL") || "gemini-decision-1";
+}
 
 export function getJevModel(): string {
-  return getRealEnv("TYPESAFE_MODEL") || "jev-latest";
+  return getJudgeModel();
+}
+
+export function hasDecisionJudgeKey(): boolean {
+  return Boolean(getDecisionJudgeApiKey());
 }
 
 export async function rankIdeasWithJev(ideas: IdeaCard[]): Promise<RankedIdea[]> {
@@ -13,7 +29,7 @@ export async function rankIdeasWithJev(ideas: IdeaCard[]): Promise<RankedIdea[]>
 }
 
 async function scoreIdea(idea: IdeaCard): Promise<RankedIdea> {
-  const jev = getRealEnv("TYPESAFE_API_KEY") ? await scoreWithJevApi(idea) : fallbackJevScore(idea);
+  const jev = hasDecisionJudgeKey() ? await scoreWithGeminiDecisionsApi(idea) : fallbackJevScore(idea);
   const score = computeWinScore(jev);
   return {
     ...idea,
@@ -25,21 +41,22 @@ async function scoreIdea(idea: IdeaCard): Promise<RankedIdea> {
   };
 }
 
-async function scoreWithJevApi(idea: IdeaCard): Promise<JevScore> {
-  const apiKey = getRealEnv("TYPESAFE_API_KEY");
+async function scoreWithGeminiDecisionsApi(idea: IdeaCard): Promise<JevScore> {
+  const apiKey = getDecisionJudgeApiKey();
   if (!apiKey) return fallbackJevScore(idea);
 
   try {
-    const response = await fetch(TYPESAFE_URL, {
+    const response = await fetch(GEMINI_DECISIONS_URL, {
       method: "POST",
+      cache: "no-store",
       signal: AbortSignal.timeout(30_000),
       headers: {
-        Authorization: `Bearer ${apiKey}`,
+        "x-goog-api-key": apiKey,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: getJevModel(),
-        state: JSON.stringify(idea, null, 2),
+        model: getJudgeModel(),
+        input: JSON.stringify(idea, null, 2),
         questions: {
           problem_real: {
             type: "score",
@@ -85,13 +102,15 @@ async function scoreWithJevApi(idea: IdeaCard): Promise<JevScore> {
 
     if (!response.ok) {
       const text = await response.text();
-      return { ...fallbackJevScore(idea), raw: { error: `JEV ${response.status}: ${text.slice(0, 300)}` } };
+      return { ...fallbackJevScore(idea), raw: { error: `Gemini Decisions ${response.status}: ${text.slice(0, 300)}` } };
     }
 
     const raw = (await response.json()) as {
-      answers?: Record<string, { score?: number; noul?: number; choice?: string; confidence?: number }>;
+      answers?: Record<string, DecisionAnswer>;
+      usage?: unknown;
     };
     const answers = raw.answers ?? {};
+    const fallback = fallbackJevScore(idea);
 
     return {
       problemReal: normalizeScore(answers.problem_real?.score),
@@ -99,17 +118,21 @@ async function scoreWithJevApi(idea: IdeaCard): Promise<JevScore> {
       novelty: normalizeScore(answers.novelty?.score),
       sponsorFit: normalizeScore(answers.sponsor_fit?.score),
       judgeRisk: normalizeScore(answers.judge_risk?.score),
-      killProbability: clamp01(answers.kill_probability?.noul ?? fallbackJevScore(idea).killProbability),
-      verdict: normalizeVerdict(answers.verdict?.choice, fallbackJevScore(idea).verdict),
+      killProbability: clamp01(answers.kill_probability?.noul ?? fallback.killProbability),
+      verdict: normalizeVerdict(answers.verdict?.choice, fallback.verdict),
       confidence: averageConfidence(Object.values(answers).map((answer) => answer.confidence)),
       raw,
     };
   } catch (error) {
     return {
       ...fallbackJevScore(idea),
-      raw: { error: error instanceof Error ? error.message : "Unknown JEV error" },
+      raw: { error: error instanceof Error ? error.message : "Unknown Gemini Decisions error" },
     };
   }
+}
+
+function getDecisionJudgeApiKey(): string | undefined {
+  return getRealEnv("GEMINI_API_KEY") || getRealEnv("GOOGLE_API_KEY");
 }
 
 export function fallbackJevScore(idea: IdeaCard): JevScore {

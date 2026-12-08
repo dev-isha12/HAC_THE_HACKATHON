@@ -173,13 +173,13 @@ export function RadarConsole() {
             label="Judge engine"
             active={Boolean(result)}
             unknown={!result}
-            value={result?.environment.judgeMode === "jev" ? "JEV" : "local"}
+            value={result?.environment.judgeMode === "gemini" ? "Gemini Decision" : "local"}
           />
           <StatusPill label="Neon / Postgres" active={result?.environment.hasDatabaseUrl} unknown={!result} />
           <StatusPill label="Jina source search" active={result?.environment.jinaEnabled} unknown={!result} />
           <p className="text-sm leading-6 text-neutral-400">
             Add keys and optional <code className="font-mono text-neutral-200">DATABASE_URL</code> in{" "}
-            <code className="font-mono text-neutral-200">.env.local</code>. TypeSafe/JEV is optional; local brutal scoring is the default.
+            <code className="font-mono text-neutral-200">.env.local</code>. Gemini Decision is optional; local brutal scoring is the default.
           </p>
         </div>
       </section>

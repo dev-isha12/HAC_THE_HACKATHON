@@ -97,7 +97,7 @@ export function createMockRadarResult(input: Partial<RadarRequest>): RadarResult
     },
     environment: {
       hasOpenAiKey: true,
-      hasTypesafeKey: false,
+      hasDecisionJudgeKey: false,
       hasDatabaseUrl: true,
       jinaEnabled: true,
       judgeMode: "local",

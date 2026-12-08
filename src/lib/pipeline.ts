@@ -1,20 +1,20 @@
 import { fetchSources, isJinaReaderEnabled } from "./fetch-sources";
 import { getRadarMemoryContext, hasDatabaseUrl } from "./database";
 import { hasRealEnv } from "./env";
-import { rankIdeasWithJev } from "./jev";
+import { getJudgeModel, hasDecisionJudgeKey, rankIdeasWithJev } from "./jev";
 import { persistRadarResult } from "./memory";
 import { synthesizeWithOpenAI, getOpenAiModel } from "./openai";
 import { discoverJinaSources, isJinaEnabled } from "./source-discovery";
 import { selectSources } from "./source-registry";
 import { inferStrategyProfile } from "./strategy-profiles";
 import type { RadarRequest, RadarResult, SourceSeed } from "./types";
-import { getJevModel } from "./jev";
 
 export async function runRadar(rawRequest: Partial<RadarRequest>): Promise<RadarResult> {
   const createdAt = new Date().toISOString();
   const runId = `run-${createdAt.replace(/[:.]/g, "-")}`;
   const request = normalizeRequest(rawRequest);
   const warnings: string[] = [];
+  const hasJudgeKey = hasDecisionJudgeKey();
 
   if (!hasRealEnv("AZURE_OPENAI_API_KEY") && !hasRealEnv("OPENAI_API_KEY")) {
     warnings.push("AZURE_OPENAI_API_KEY or OPENAI_API_KEY is missing. Idea generation will use placeholders, not real synthesis.");
@@ -44,14 +44,14 @@ export async function runRadar(rawRequest: Partial<RadarRequest>): Promise<Radar
     createdAt,
     model: {
       openai: getOpenAiModel(),
-      jev: getJevModel(),
+      jev: getJudgeModel(),
     },
     environment: {
       hasOpenAiKey: hasRealEnv("AZURE_OPENAI_API_KEY") || hasRealEnv("OPENAI_API_KEY"),
-      hasTypesafeKey: hasRealEnv("TYPESAFE_API_KEY"),
+      hasDecisionJudgeKey: hasJudgeKey,
       hasDatabaseUrl: hasDatabaseUrl(),
       jinaEnabled: isJinaEnabled() || isJinaReaderEnabled(),
-      judgeMode: hasRealEnv("TYPESAFE_API_KEY") ? "jev" : "local",
+      judgeMode: hasJudgeKey ? "gemini" : "local",
     },
     inputs: request,
     sources,
